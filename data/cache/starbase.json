@@ -1,16 +1,8 @@
 {
 "beach": [],
 "beach_text": "",
-"road": [
-{
-"label": null,
-"start_local": "2026-12-03T23:59",
-"end_local": "2026-12-04T04:00",
-"start": "2026-12-04T05:59:00Z",
-"end": "2026-12-04T10:00:00Z"
-}
-],
-"road_text": "Description: Production to Masseys Date: December 3 11:59 PM to December 4 4:00 AM",
+"road": [],
+"road_text": "",
 "order": "No public notices at this time.",
 "previous_orders": [
 {
