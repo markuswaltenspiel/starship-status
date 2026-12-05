@@ -112,7 +112,7 @@ def record_launches(rows, withdrawn, seen):
 def update_sources(next_n, since, today, force_all):
     status = []
     now = datetime.now(timezone.utc)
-    every = {"vehicles": 3, "wiki": 2, "wiki_vehicles": 6, "faa": 6, "artemis": 12}
+    every = {"vehicles": 3, "wiki": 2, "wiki_list": 2, "wiki_vehicles": 6, "faa": 6, "artemis": 12}
 
     def attempt(name, label, url, fn):
         hours = every.get(name)
@@ -149,7 +149,12 @@ def update_sources(next_n, since, today, force_all):
     def wiki():
         rows = fetch.fetch_wiki_net(range(next_n, next_n + 3))
         record_observation([{**r, "source": "Wikipedia"} for r in rows], str(today))
-        return f"{len(rows)} Zieldaten"
+        return f"{len(rows)} Zieldaten" + "".join(f", Flug {r['flight']}: {r['net']}" for r in rows if r["precision"] == "day")
+
+    def wiki_list():
+        rows = fetch.fetch_wiki_list(next_n)
+        record_observation([{**r, "source": "Wikipedia-Liste"} for r in rows], str(today))
+        return f"{len(rows)} Zieldaten" + "".join(f", Flug {r['flight']}: {r['net']}" for r in rows if r["precision"] == "day")
 
     def checklist():
         status_now, detail = sources.fetch_status()
@@ -158,7 +163,8 @@ def update_sources(next_n, since, today, force_all):
 
     attempt("vehicles", "NextSpaceflight (Testereignisse)", "https://nextspaceflight.com/starship/", vehicles)
     attempt("ll2", "Launch Library 2 (Startliste)", "https://thespacedevs.com/llapi", ll2)
-    attempt("wiki", "Wikipedia (Zieldaten)", "https://en.wikipedia.org/wiki/List_of_Starship_launches", wiki)
+    attempt("wiki", "Wikipedia (Flugseiten)", "https://en.wikipedia.org/wiki/Starship_flight_" + str(next_n), wiki)
+    attempt("wiki_list", "Wikipedia (Startliste)", "https://en.wikipedia.org/wiki/List_of_Starship_launches", wiki_list)
     attempt("status", "NextSpaceflight (Checkliste)", "https://nextspaceflight.com/starship/", checklist)
     attempt("wiki_vehicles", "Wikipedia (Fahrzeuglisten)", "https://en.wikipedia.org/wiki/List_of_Starship_vehicles", sources.fetch_wiki_vehicles)
     attempt("faa", "FAA (Mitteilungen)", "https://www.faa.gov/newsroom/statements/general-statements", sources.fetch_faa)
