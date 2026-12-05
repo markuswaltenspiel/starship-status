@@ -2303,6 +2303,13 @@
 "location": "Cryostation, Massey Outpost, Texas, USA",
 "url": "",
 "status": 6
+},
+{
+"name": "Single-Engine Static Fire",
+"date": "2026-12-05T00:15:00Z",
+"location": "Static Fire Stand, Massey Outpost, Texas, USA",
+"url": "https://x.com/SpaceX/status/2129052493070123304",
+"status": 6
 }
 ]
 },
