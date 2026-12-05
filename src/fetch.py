@@ -231,3 +231,88 @@ def fetch_wiki_list(min_flight):
     rev = revs[0]
     rows = parse_wiki_list(rev["slots"]["main"].get("*", ""), date.fromisoformat(rev["timestamp"][:10]), min_flight)
     return [{**r, "edited": rev["timestamp"][:10]} for r in rows]
+
+
+WIKIDATA_API = "https://www.wikidata.org/w/api.php"
+FLIGHT_LABEL_RE = re.compile(r"^Starship Flight(?: Test)?\s+(\d+)$", re.I)
+
+
+def _wd_entities(ids):
+    params = {"action": "wbgetentities", "format": "json", "ids": "|".join(ids), "props": "labels|claims", "languages": "en"}
+    return json.loads(http_get(WIKIDATA_API + "?" + urllib.parse.urlencode(params))).get("entities", {})
+
+
+def _wd_flight_number(entity):
+    m = FLIGHT_LABEL_RE.match(((entity.get("labels") or {}).get("en") or {}).get("value", "").strip())
+    return int(m.group(1)) if m else None
+
+
+def _wd_start_item(n):
+    """Wikidata-Eintrag eines Flugs: über die Wikipedia-Seite, sonst über die Wikidata-Suche."""
+    from wiki_net import titles
+    params = {"action": "query", "format": "json", "prop": "pageprops", "ppprop": "wikibase_item", "titles": "|".join(titles(n)), "redirects": 1}
+    pages = json.loads(http_get("https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(params)))["query"]["pages"]
+    for page in pages.values():
+        q = (page.get("pageprops") or {}).get("wikibase_item")
+        if q:
+            return q
+    params = {"action": "wbsearchentities", "format": "json", "language": "en", "type": "item", "limit": 10, "search": f"Starship Flight {n}"}
+    for hit in json.loads(http_get(WIKIDATA_API + "?" + urllib.parse.urlencode(params))).get("search", []):
+        m = FLIGHT_LABEL_RE.match(hit.get("label", "").strip())
+        if m and int(m.group(1)) == n:
+            return hit["id"]
+    return None
+
+
+def _wd_time(value):
+    """Wikidata-Zeitwert -> (ISO-Datum, Genauigkeit); 11 = Tag, 10 = Monat, gröber wird verworfen."""
+    m = re.match(r"\+(\d{4})-(\d{2})-(\d{2})", (value or {}).get("time", ""))
+    if not m:
+        return None
+    if value.get("precision") == 11 and m.group(3) != "00":
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}", "day"
+    if value.get("precision") == 10 and m.group(2) != "00":
+        return f"{m.group(1)}-{m.group(2)}-28", "month"
+    return None
+
+
+def _wd_launch(entity):
+    """Startdatum (P619) oder, solange es unbekannt ist, dessen frühestes Datum (Qualifikator P1319)."""
+    claims = (entity.get("claims") or {}).get("P619", [])
+    claims = [c for c in claims if c.get("rank") != "deprecated"]
+    claims.sort(key=lambda c: c.get("rank") != "preferred")
+    for c in claims:
+        snak = c.get("mainsnak") or {}
+        if snak.get("snaktype") == "value":
+            t = _wd_time((snak.get("datavalue") or {}).get("value"))
+            if t:
+                return t
+        for q in (c.get("qualifiers") or {}).get("P1319", []):
+            t = _wd_time((q.get("datavalue") or {}).get("value"))
+            if t:
+                return t
+    return None
+
+
+def fetch_wikidata_net(next_n, count=3):
+    """Zieldaten aus Wikidata: vom letzten geflogenen Flug über "followed by" (P156) zu den nächsten.
+
+    Die Flugnummer kommt aus der Bezeichnung des Eintrags; fehlt der Startpunkt, wird ab dem nächsten Flug gesucht."""
+    q = _wd_start_item(next_n - 1) or _wd_start_item(next_n)
+    if not q:
+        raise ValueError(f"Kein Wikidata-Eintrag für Flug {next_n - 1} oder {next_n} gefunden")
+    rows, visited = [], set()
+    while q and q not in visited and len(visited) < count + 2:
+        visited.add(q)
+        entity = _wd_entities([q]).get(q) or {}
+        n = _wd_flight_number(entity)
+        if n is not None and n >= next_n + count:
+            break
+        if n is not None and n >= next_n:
+            launch = _wd_launch(entity)
+            if launch:
+                rows.append({"flight": n, "net": launch[0], "precision": launch[1], "item": q})
+        nxt = [((c.get("mainsnak") or {}).get("datavalue") or {}).get("value", {}).get("id") for c in (entity.get("claims") or {}).get("P156", [])]
+        q = next((x for x in nxt if x), None)
+        time.sleep(1)
+    return rows

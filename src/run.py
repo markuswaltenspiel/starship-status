@@ -112,7 +112,7 @@ def record_launches(rows, withdrawn, seen):
 def update_sources(next_n, since, today, force_all):
     status = []
     now = datetime.now(timezone.utc)
-    every = {"vehicles": 3, "wiki": 2, "wiki_list": 2, "wiki_vehicles": 6, "faa": 6, "artemis": 12}
+    every = {"vehicles": 3, "wiki": 2, "wiki_list": 2, "wikidata": 2, "wiki_vehicles": 6, "faa": 6, "artemis": 12}
 
     def attempt(name, label, url, fn):
         hours = every.get(name)
@@ -156,6 +156,11 @@ def update_sources(next_n, since, today, force_all):
         record_observation([{**r, "source": "Wikipedia-Liste"} for r in rows], str(today))
         return f"{len(rows)} Zieldaten" + "".join(f", Flug {r['flight']}: {r['net']}" for r in rows if r["precision"] == "day")
 
+    def wikidata():
+        rows = fetch.fetch_wikidata_net(next_n)
+        record_observation([{**r, "source": "Wikidata"} for r in rows], str(today))
+        return f"{len(rows)} Zieldaten" + "".join(f", Flug {r['flight']}: {r['net']}" + (" (Monat)" if r["precision"] != "day" else "") for r in rows)
+
     def checklist():
         status_now, detail = sources.fetch_status()
         record_status(status_now, str(today))
@@ -165,6 +170,7 @@ def update_sources(next_n, since, today, force_all):
     attempt("ll2", "Launch Library 2 (Startliste)", "https://thespacedevs.com/llapi", ll2)
     attempt("wiki", "Wikipedia (Flugseiten)", "https://en.wikipedia.org/wiki/Starship_flight_" + str(next_n), wiki)
     attempt("wiki_list", "Wikipedia (Startliste)", "https://en.wikipedia.org/wiki/List_of_Starship_launches", wiki_list)
+    attempt("wikidata", "Wikidata (Zieldaten)", "https://www.wikidata.org/wiki/Special:Search?search=Starship+Flight+" + str(next_n), wikidata)
     attempt("status", "NextSpaceflight (Checkliste)", "https://nextspaceflight.com/starship/", checklist)
     attempt("wiki_vehicles", "Wikipedia (Fahrzeuglisten)", "https://en.wikipedia.org/wiki/List_of_Starship_vehicles", sources.fetch_wiki_vehicles)
     attempt("faa", "FAA (Mitteilungen)", "https://www.faa.gov/newsroom/statements/general-statements", sources.fetch_faa)
