@@ -54,3 +54,5 @@
 {"flight": 16, "item": "Temporary Flight Restriction (TFR)", "confirmed": false, "seen": "2026-11-14", "first_run": false}
 {"flight": 16, "item": "Road Closure for Launch", "confirmed": false, "seen": "2026-11-14", "first_run": false}
 {"flight": 16, "item": "Regulatory Approval", "confirmed": false, "seen": "2026-11-14", "first_run": false}
+{"flight": 16, "item": "Ship 43's Raptor 3 Engines Installed", "confirmed": true, "seen": "2026-12-06", "first_run": false}
+{"flight": 16, "item": "Ship 43 Static Fire Campaign", "confirmed": true, "seen": "2026-12-06", "first_run": false}
