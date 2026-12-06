@@ -258,15 +258,32 @@ def production_matrix(data):
     return {"steps": steps, "labels": labels, "rows": rows, "manual_filled": filled, "manual_total": len(rows) * 7}
 
 
-def track_for(data, n, log, start, end):
-    """Verlauf eines Flugs: bis zum ersten Log-Eintrag zurückgerechnet, danach die veröffentlichten Stände."""
+def recompute(data, day, cache):
+    """Prognose eines früheren Tages mit dem heutigen Modell und dem damaligen Wissen."""
+    if day not in cache:
+        as_of, past = model.d(day), data.flights
+        data.flights = [x for x in past if model.d(x["date"]) <= as_of]
+        try:
+            fc, _, _ = model.forecast_near(data, as_of, seed=as_of.toordinal())
+        finally:
+            data.flights = past
+        cache[day] = {x["n"]: x for x in fc}
+    return cache[day]
+
+
+def track_for(data, n, log, start, end, cache):
+    """Verlauf eines Flugs: bis zum ersten Log-Eintrag zurückgerechnet, danach die veröffentlichten Stände.
+    Stände eines älteren Modells werden für die Grafik mit dem heutigen Modell neu gerechnet, damit
+    Modellwechsel keinen Knick erzeugen. Das Log selbst bleibt unverändert."""
+    current = data.cfg["model_version"]
     by_day = {}
     for entry in log:
         hit = next((x for x in entry["flights"] if x["n"] == n), None)
         if hit and model.d(entry["as_of"]) <= end:
-            by_day[entry["as_of"]] = hit  # Mehrere Stände am selben Tag: der letzte war der sichtbare
-    issued = [{"as_of": day, "p10": x["p10"], "p50": x["p50"], "p90": x["p90"], "mode": x["mode"], "issued": True,
-               "net": (model.net_as_of(data, n, model.d(day)) or {}).get("net")} for day, x in sorted(by_day.items())]
+            # Mehrere Stände am selben Tag: der letzte war der sichtbare
+            by_day[entry["as_of"]] = (hit, True) if entry["model_version"] == current else (recompute(data, entry["as_of"], cache).get(n), False)
+    issued = [{"as_of": day, "p10": x["p10"], "p50": x["p50"], "p90": x["p90"], "mode": x["mode"], "issued": real,
+               "net": (model.net_as_of(data, n, model.d(day)) or {}).get("net")} for day, (x, real) in sorted(by_day.items()) if x]
     until = min(end, model.d(issued[0]["as_of"]) - timedelta(days=1)) if issued else end
     return [{**p, "issued": False} for p in model.history_track(data, n, start, until)] + issued
 
@@ -313,18 +330,18 @@ def main():
         append(logpath, entry)
         log.append(entry)
 
-    tracks = {}
+    tracks, cache = {}, {}
     for f in data.flights:
         if f["n"] < 13:
             continue
         launch = model.d(f["date"])
         prev = model.d(data.flight(f["n"] - 1)["date"])
-        tracks[str(f["n"])] = {"actual": f["date"], "track": track_for(data, f["n"], log, max(prev + timedelta(days=1), launch - timedelta(days=84)), launch - timedelta(days=1))}
+        tracks[str(f["n"])] = {"actual": f["date"], "track": track_for(data, f["n"], log, max(prev + timedelta(days=1), launch - timedelta(days=84)), launch - timedelta(days=1), cache)}
     last_flight = model.d(data.flights[-1]["date"])
     nxt = data.flights[-1]["n"] + 1
     for x in near:
         # Nur der nächste Flug wird vor dem Log zurückgerechnet, spätere Flüge zeigen nur das Log
-        open_track = track_for(data, x["n"], log, last_flight + timedelta(days=1) if x["n"] == nxt else today, today)
+        open_track = track_for(data, x["n"], log, last_flight + timedelta(days=1) if x["n"] == nxt else today, today, cache)
         if open_track and open_track[-1]["as_of"] != str(today):
             # Unveränderte Prognose steht nicht erneut im Log; die Linie soll trotzdem bis heute reichen
             open_track.append({**open_track[-1], "as_of": str(today)})
