@@ -300,7 +300,8 @@ def track_for(data, n, log, start, end, cache, current):
         if hit and model.d(entry["as_of"]) <= end:
             # Mehrere Stände am selben Tag: der letzte war der sichtbare
             by_day[entry["as_of"]] = (hit, True) if entry.get("model_hash") == current else (recompute(data, entry["as_of"], cache).get(str(n)), False)
-    issued = [{"as_of": day, "p10": x["p10"], "p50": x["p50"], "p90": x["p90"], "mode": x["mode"], "issued": real,
+    # Ab dem Log durchgezogen mit Punkt, auch wenn mit dem heutigen Modell neu gerechnet; davor gestrichelt
+    issued = [{"as_of": day, "p10": x["p10"], "p50": x["p50"], "p90": x["p90"], "mode": x["mode"], "issued": True, "recomputed": not real,
                "net": (model.net_as_of(data, n, model.d(day)) or {}).get("net")} for day, (x, real) in sorted(by_day.items()) if x]
     until = min(end, model.d(issued[0]["as_of"]) - timedelta(days=1)) if issued else end
     return [{**p, "issued": False} for p in model.history_track(data, n, start, until)] + issued

@@ -140,7 +140,7 @@ Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländer
 - 12.11.2026, Flug 16: 11.01.2027 statt 25.01.2027; der Sprung am 13.11. ist weg.
 - Rückblick-Test über alles: Fehler der Mitte 8,2 statt 8,1 Tage, Verzerrung −0,2 statt +1,9 Tage, im 80 %-Bereich 78 % statt 84 %, im 50 %-Bereich 50 % wie zuvor. Die Bereiche sind schmaler und treffen etwas seltener.
 
-**Verlaufsgraphen:** Jeder Log-Eintrag trägt jetzt `model_hash` (Code, Annahmen, ausgeschlossene Abstände). Stände eines anderen Modellstands werden für die Grafiken mit dem aktuellen Modell und dem damaligen Wissen neu gerechnet und gestrichelt gezeigt, damit Modelländerungen keine Knicke erzeugen. Die neu gerechneten Werte liegen in `data/cache/tracks.json` und werden nur bei einer Modelländerung neu erzeugt. Das Prognose-Log selbst bleibt unverändert.
+**Verlaufsgraphen:** Jeder Log-Eintrag trägt jetzt `model_hash` (Code, Annahmen, ausgeschlossene Abstände). Stände eines anderen Modellstands werden für die Grafiken mit dem aktuellen Modell und dem damaligen Wissen neu gerechnet, damit Modelländerungen keine Knicke erzeugen. Die neu gerechneten Werte liegen in `data/cache/tracks.json` und werden nur bei einer Modelländerung neu erzeugt. Ab dem Beginn des Logs (31.10.2026) erscheinen sie wie bisher durchgezogen mit Punkt, im Hover mit dem Hinweis „mit dem heutigen Modell neu gerechnet“; gestrichelt ist nur die Zeit davor. Das Prognose-Log selbst bleibt unverändert.
 
 ## Zur Wiedervorlage
 

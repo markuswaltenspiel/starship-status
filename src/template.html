@@ -461,7 +461,7 @@ function renderTracks(){
     if(firstIssued>=0){s("polyline",{points:pts(tr.slice(split),"p50"),fill:"none",stroke:"var(--band)","stroke-width":2},svg);tr.slice(split).forEach(p=>s("circle",{cx:x(num(p.as_of)),cy:y(num(p.p50)),r:3,fill:"var(--band)"},svg))}
     const nets=tr.filter(p=>p.net);if(nets.length){let path="";nets.forEach((p,i)=>{const px=x(num(p.as_of)),py=y(num(p.net));path+=i?`H${px}V${py}`:`M${px} ${py}`});s("path",{d:path,fill:"none",stroke:"var(--s2)","stroke-width":2},svg)}
     if(t.actual)s("line",{x1:L,x2:R,y1:y(num(t.actual)),y2:y(num(t.actual)),stroke:"var(--ink)","stroke-width":1.5},svg);
-    tr.forEach(p=>{const g=s("g",{},svg);s("rect",{x:x(num(p.as_of))-8,y:T,width:16,height:B2-T,fill:"transparent"},g);hover(g,`Am ${fmtS(p.as_of)}${p.issued?"":" (zurückgerechnet)"}: Mitte ${fmtS(p.p50)}, wahrscheinlichster Tag ${fmtS(p.mode)}, 80 % ${fmtS(p.p10)} – ${fmtS(p.p90)}${p.net?`, NET ${fmtS(p.net)}`:""}`)})});
+    tr.forEach(p=>{const g=s("g",{},svg);s("rect",{x:x(num(p.as_of))-8,y:T,width:16,height:B2-T,fill:"transparent"},g);hover(g,`Am ${fmtS(p.as_of)}${p.issued?(p.recomputed?" (mit dem heutigen Modell neu gerechnet)":""):" (zurückgerechnet)"}: Mitte ${fmtS(p.p50)}, wahrscheinlichster Tag ${fmtS(p.mode)}, 80 % ${fmtS(p.p10)} – ${fmtS(p.p90)}${p.net?`, NET ${fmtS(p.net)}`:""}`)})});
 }
 
 let tracksAll=false;
