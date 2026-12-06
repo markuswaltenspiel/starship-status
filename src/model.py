@@ -321,12 +321,36 @@ def draw(rng, pool, jitter=0.18):
     return rng.choices(values, weights)[0] * math.exp(rng.gauss(0, jitter))
 
 
+def fit_curve(pool, jitter=0.18):
+    """Glatte Kurve (log-normal) durch frühere Dauern, jüngere zählen stärker.
+
+    Die Breite enthält den Zuschlag jitter, weil wenige Werte die Streuung sonst unterschätzen."""
+    logs = [(math.log(max(v, 1.0)), w) for v, w in pool]
+    total = sum(w for _, w in logs)
+    mu = sum(x * w for x, w in logs) / total
+    var = sum(w * (x - mu) ** 2 for x, w in logs) / total
+    return mu, math.sqrt(var + jitter ** 2)
+
+
+def draw_curve(rng, pool, jitter=0.18, minimum=None):
+    """Zieht eine Dauer aus der Kurve; mit minimum nur Werte darüber, weil so viel Zeit schon vergangen ist."""
+    mu, sigma = fit_curve(pool, jitter)
+    if minimum is None or minimum <= 1:
+        return math.exp(mu + sigma * rng.gauss(0, 1))
+    standard = statistics.NormalDist()
+    p0 = min(standard.cdf((math.log(minimum) - mu) / sigma), 0.999)
+    return max(minimum, math.exp(mu + sigma * standard.inv_cdf(rng.uniform(p0, 1))))
+
+
 # Flüge, deren Abstand Static Fire→Start von Lizenz, Unfall oder Fahrzeugverlust geprägt ist
 IGNORE_SF_LAUNCH = (1, 2, 3, 4, 5)
 # Flüge 1 und 2: Der Abstand Generalprobe→Start war vor allem Warten auf die Lizenz
 IGNORE_WDR_LAUNCH = (1, 2)
 # Erster Flug einer Baureihe: Der Wechsel selbst soll bei späteren Flügen nicht als normale Dauer zählen
+# (B19 und S39 bei Flug 12: erster V3-Stack, Inbetriebnahme von Pad 2 mit abgebrochenem Static Fire)
 FIRST_OF_VERSION = (1, 7, 12)
+# B16 (Flug 10) wartete nach dem Cryo-Test in der Reihe, weil Flug 9 mit dem wiederverwendeten B14 flog
+IGNORE_BOOSTER_CRYO_SF = (10,)
 
 
 def net_as_of(data, n, as_of):
@@ -378,17 +402,13 @@ def sample_later_flight(data, n, as_of, rng, table, pad, pad_used):
     cryo_pool = weighted_pool(table, "ship_cryo_launch", cfg, n, tuple(range(1, 7)) + FIRST_OF_VERSION) or weighted_pool(table, "ship_cryo_launch", cfg, n, tuple(range(1, 7))) or [(80, 1)]
 
     def after(base, pool):
-        value = base + draw(rng, pool)
-        for _ in range(30):
-            if value >= 1:
-                return value
-            value = base + draw(rng, pool)
-        return 1 + rng.expovariate(1 / 5)
+        # Schon verstrichene Tage kommen nicht mehr infrage
+        return base + draw_curve(rng, pool, minimum=1 - base)
 
     def from_cadence(steps, anchor, pool, anchor_days=None):
         count = max(1, int(ship[1:]) - anchor[0])
         base = (anchor[1] - as_of).days if anchor_days is None else anchor_days
-        return after(base + sum(rng.choice(steps) * math.exp(rng.gauss(0, .15)) for _ in range(count)), pool)
+        return after(base + sum(draw_curve(rng, [(x, 1) for x in steps], .15) for _ in range(count)), pool)
 
     def projected_sf_anchor(anchor):
         """Letztes Ship vor diesem mit echtem oder geschätztem Static Fire, in Tagen ab as_of.
@@ -443,10 +463,10 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, u
     last = [f for f in data.flights if d(f["date"]) <= as_of]
     prior = (d(last[-1]["date"]) - as_of).days if last else -120
     before = n
-    sfl = weighted_pool(table, "last_sf_launch", cfg, before, IGNORE_SF_LAUNCH) or weighted_pool(table, "last_sf_launch", cfg, before) or [(30, 1)]
-    modern = tuple(range(1, 7))
+    sfl = weighted_pool(table, "last_sf_launch", cfg, before, IGNORE_SF_LAUNCH + FIRST_OF_VERSION) or weighted_pool(table, "last_sf_launch", cfg, before) or [(30, 1)]
+    modern = tuple(range(1, 7)) + FIRST_OF_VERSION
     ship_c = weighted_pool(table, "ship_cryo_sf", cfg, before, modern) or weighted_pool(table, "ship_cryo_sf", cfg, before) or [(55, 1)]
-    boost_c = weighted_pool(table, "booster_cryo_sf", cfg, before, modern) or weighted_pool(table, "booster_cryo_sf", cfg, before) or [(45, 1)]
+    boost_c = weighted_pool(table, "booster_cryo_sf", cfg, before, modern + IGNORE_BOOSTER_CRYO_SF) or weighted_pool(table, "booster_cryo_sf", cfg, before) or [(45, 1)]
 
     def ready(vehicle, pool):
         sf = data.final_sf(vehicle, n, as_of)
@@ -457,18 +477,14 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, u
         if prev_use and not sf:
             return max(1.0, draw(rng, [(45, 1), (60, 1), (30, 1)]) + (d(prev_use["date"]) - as_of).days)
         if cryo and not prev_use:
-            return max(1.0, draw(rng, pool) + (cryo - as_of).days)
+            # Nur Dauern, die länger sind als die seit dem Cryo-Test schon vergangene Zeit
+            return max(1.0, draw_curve(rng, pool, minimum=(as_of - cryo).days + 1) + (cryo - as_of).days)
         # Noch kein Cryo-Test: Stacking-Ende bis Cryo dauerte zuletzt rund zwei bis fünf Wochen
-        return draw(rng, pool) + rng.uniform(*cfg["before_cryo_days"])
+        return draw_curve(rng, pool) + rng.uniform(*cfg["before_cryo_days"])
 
     def after(base, pool):
         """Zieht den Abstand bis zum Start; schon verstrichene Tage kommen nicht mehr infrage."""
-        value = base + draw(rng, pool)
-        for _ in range(30):
-            if value >= 1:
-                return value
-            value = base + draw(rng, pool)
-        return 1 + rng.expovariate(1 / 5)
+        return base + draw_curve(rng, pool, minimum=1 - base)
 
     # Nach der Generalprobe zählt der Abstand ab dort, davor der ab dem Static Fire
     wdr = data.last_wdr(booster, ship, as_of)
@@ -483,9 +499,8 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, u
     this_flight = next((f for f in data.all_flights if f["n"] == n), None)
     same_version = not last or (this_flight["version"] if this_flight else data.version_of(ship)) == last[-1]["version"]
     if not wdr_pool and not both_done and same_version and gap_pool and rng.random() < cfg["cadence_share"]:
-        cadence = (prev_sample if prev_sample is not None else prior) + draw(rng, gap_pool, 0.2)
-        if cadence >= 1:
-            pipeline = cadence
+        start = prev_sample if prev_sample is not None else prior
+        pipeline = start + draw_curve(rng, gap_pool, 0.2, minimum=1 - start)
 
     # Keine Wartezeit auf die Lizenz: Sie kam fast immer rechtzeitig (Entscheidung vom 16.11.2026)
     mishap = data.open_mishap()

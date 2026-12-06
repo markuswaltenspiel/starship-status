@@ -258,6 +258,25 @@ def production_matrix(data):
     return {"steps": steps, "labels": labels, "rows": rows, "manual_filled": filled, "manual_total": len(rows) * 7}
 
 
+def model_hash():
+    """Kennung des Modellstands: Code, Annahmen und ausgeschlossene Flugabstände."""
+    meta = json.loads((ROOT / "data" / "manual" / "flights.json").read_text())
+    text = (ROOT / "src" / "model.py").read_text() + (ROOT / "data" / "manual" / "assumptions.json").read_text() + json.dumps(meta.get("gap_excluded"), sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+TRACK_CACHE = ROOT / "data" / "cache" / "tracks.json"
+
+
+def load_track_cache(current):
+    """Neu gerechnete Stände früherer Tage; gilt nur für denselben Modellstand."""
+    try:
+        cached = json.loads(TRACK_CACHE.read_text())
+    except (OSError, ValueError):
+        cached = {}
+    return cached.get("days", {}) if cached.get("model_hash") == current else {}
+
+
 def recompute(data, day, cache):
     """Prognose eines früheren Tages mit dem heutigen Modell und dem damaligen Wissen."""
     if day not in cache:
@@ -267,21 +286,20 @@ def recompute(data, day, cache):
             fc, _, _ = model.forecast_near(data, as_of, seed=as_of.toordinal())
         finally:
             data.flights = past
-        cache[day] = {x["n"]: x for x in fc}
+        cache[day] = {str(x["n"]): {k: x[k] for k in ("p10", "p50", "p90", "mode")} for x in fc}
     return cache[day]
 
 
-def track_for(data, n, log, start, end, cache):
+def track_for(data, n, log, start, end, cache, current):
     """Verlauf eines Flugs: bis zum ersten Log-Eintrag zurückgerechnet, danach die veröffentlichten Stände.
-    Stände eines älteren Modells werden für die Grafik mit dem heutigen Modell neu gerechnet, damit
-    Modellwechsel keinen Knick erzeugen. Das Log selbst bleibt unverändert."""
-    current = data.cfg["model_version"]
+    Stände eines anderen Modellstands werden für die Grafik mit dem heutigen Modell neu gerechnet, damit
+    Modelländerungen keinen Knick erzeugen. Das Log selbst bleibt unverändert."""
     by_day = {}
     for entry in log:
         hit = next((x for x in entry["flights"] if x["n"] == n), None)
         if hit and model.d(entry["as_of"]) <= end:
             # Mehrere Stände am selben Tag: der letzte war der sichtbare
-            by_day[entry["as_of"]] = (hit, True) if entry["model_version"] == current else (recompute(data, entry["as_of"], cache).get(n), False)
+            by_day[entry["as_of"]] = (hit, True) if entry.get("model_hash") == current else (recompute(data, entry["as_of"], cache).get(str(n)), False)
     issued = [{"as_of": day, "p10": x["p10"], "p50": x["p50"], "p90": x["p90"], "mode": x["mode"], "issued": real,
                "net": (model.net_as_of(data, n, model.d(day)) or {}).get("net")} for day, (x, real) in sorted(by_day.items()) if x]
     until = min(end, model.d(issued[0]["as_of"]) - timedelta(days=1)) if issued else end
@@ -322,30 +340,32 @@ def main():
     days_since = (today - date.fromisoformat(log[-1]["as_of"])).days if log else 999
     flights_now = [{k: x[k] for k in ("n", "mode", "p10", "p25", "p50", "p75", "p90")} for x in near]
     # Auch ohne neue Daten kann sich die Prognose ändern, weil der Vorlauf bis zum NET schrumpft
-    if not log or log[-1]["fingerprint"] != fingerprint or log[-1]["flights"] != flights_now or days_since >= 7:
-        entry = {"as_of": str(today), "model_version": cfg["model_version"], "fingerprint": fingerprint,
+    current_hash = model_hash()
+    if not log or log[-1]["fingerprint"] != fingerprint or log[-1].get("model_hash") != current_hash or log[-1]["flights"] != flights_now or days_since >= 7:
+        entry = {"as_of": str(today), "model_version": cfg["model_version"], "model_hash": current_hash, "fingerprint": fingerprint,
                  "flights": flights_now,
                  "years": {y: v["p50"] for y, v in years["per_year"].items()},
                  "artemis": {x["id"]: {"p50": x["p50"], "p_target": x["p_target"], "target": x["target"]} for x in moon["rows"] if x.get("p50")}}
         append(logpath, entry)
         log.append(entry)
 
-    tracks, cache = {}, {}
+    tracks, cache = {}, load_track_cache(current_hash)
     for f in data.flights:
         if f["n"] < 13:
             continue
         launch = model.d(f["date"])
         prev = model.d(data.flight(f["n"] - 1)["date"])
-        tracks[str(f["n"])] = {"actual": f["date"], "track": track_for(data, f["n"], log, max(prev + timedelta(days=1), launch - timedelta(days=84)), launch - timedelta(days=1), cache)}
+        tracks[str(f["n"])] = {"actual": f["date"], "track": track_for(data, f["n"], log, max(prev + timedelta(days=1), launch - timedelta(days=84)), launch - timedelta(days=1), cache, current_hash)}
     last_flight = model.d(data.flights[-1]["date"])
     nxt = data.flights[-1]["n"] + 1
     for x in near:
         # Nur der nächste Flug wird vor dem Log zurückgerechnet, spätere Flüge zeigen nur das Log
-        open_track = track_for(data, x["n"], log, last_flight + timedelta(days=1) if x["n"] == nxt else today, today, cache)
+        open_track = track_for(data, x["n"], log, last_flight + timedelta(days=1) if x["n"] == nxt else today, today, cache, current_hash)
         if open_track and open_track[-1]["as_of"] != str(today):
             # Unveränderte Prognose steht nicht erneut im Log; die Linie soll trotzdem bis heute reichen
             open_track.append({**open_track[-1], "as_of": str(today)})
         tracks[str(x["n"])] = {"actual": None, "track": open_track}
+    TRACK_CACHE.write_text(json.dumps({"model_hash": current_hash, "days": cache}, sort_keys=True, indent=0))
 
     if status:
         append(LOG / "runs.jsonl", {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": [{"id": s["id"], "label": s["label"], "url": s["url"], "ok": s["ok"], "detail": s["detail"]} for s in status]})

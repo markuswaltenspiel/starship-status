@@ -124,13 +124,23 @@ Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländer
 
 ## Modell 1.12 (06.12.2026)
 
-Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländerungen“.
+Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländerungen“. Eine erste Fassung von 1.12 (nur der Startplatz) lief am 06.12.2026 kurz und steht mit dieser Nummer im Log; ab dem Eintrag mit `model_hash` gilt die Fassung unten.
 
-**Nächster freier Startplatz:** Flüge nach dem nächsten hatten einen festen Startplatz. Flug 16 wartete so mit 60 % auf LC-39A (Plan 31.12.2026, verlängert um den Faktor 1,45, also etwa Ende Januar). Sobald er der nächste Flug war, entfiel das, weil der nächste Flug den Startplatz als frei annimmt. Das erzeugte am 13.11.2026 einen Sprung ohne neue Information. Jetzt nimmt jeder spätere Flug den Startplatz, der zuerst frei ist: den zuletzt genutzten oder einen der zugeordneten neuen, sobald er fertig ist. Die Fahrzeugbereitschaft wird dabei nur einmal gezogen. Die Zuordnung in `flights.json` (60 % LC-39A) wirkt nicht mehr auf den Termin. Ob SpaceX tatsächlich so vorgeht, ist eine Annahme.
+**Nächster freier Startplatz:** Flüge nach dem nächsten hatten einen festen Startplatz. Flug 16 wartete so mit 60 % auf LC-39A (Plan 31.12.2026, verlängert um den Faktor 1,45, also etwa Ende Januar). Sobald er der nächste Flug war, entfiel das, weil der nächste Flug den Startplatz als frei annimmt. Das erzeugte am 13.11.2026 einen Sprung ohne neue Information. Jetzt nimmt jeder spätere Flug den Startplatz, der zuerst frei ist: den zuletzt genutzten oder einen der zugeordneten neuen, sobald er fertig ist. Die Zuordnung in `flights.json` (60 % LC-39A) wirkt nicht mehr auf den Termin. Ob SpaceX tatsächlich so vorgeht, ist eine Annahme.
 
-**Wirkung** (gleiche Daten): Stand 12.11.2026 Flug 16 Mitte vom 25.01. auf den 13.01.2027, 80 %-Bereich 22.12.2026 bis 06.02.2027 statt 01.01. bis 24.02.2027. Ab dem 14.11. und heute ändert sich fast nichts, weil die Fahrzeuge der Engpass sind und nicht der Startplatz. Rückblick-Test unverändert (prüft nur den nächsten Flug), Jahreswerte bis 2032 um höchstens einen Flug anders.
+**Sonderfälle ausgeschlossen:**
+- Der erste Flug jeder Baureihe (Flug 1, 7, 12) zählt jetzt auch bei Cryo-Test bis Static Fire und beim letzten Static Fire bis Start des nächsten Flugs nicht mehr. Bei Flug 12 war B19 der erste V3-Booster; das erste Static Fire auf Pad 2 brach am 16.03.2026 wegen der Bodenanlage ab, das letzte volle kam erst am 07.05. (93 Tage nach dem Cryo-Test).
+- B16 (Flug 10, 97 Tage Cryo-Test bis Static Fire) wartete in der Reihe, weil Flug 9 mit dem wiederverwendeten B14 flog. Schlussfolgerung aus der Reihenfolge, keine Quelle, die das bestätigt.
+- Flugabstände nach den Fehlschlägen von Flug 8 und 9 (82 und 91 Tage, Unfalluntersuchung, bei Flug 10 zusätzlich Verlust von S36) zählen nicht mehr als normaler Abstand (`gap_excluded` in `flights.json`). Das wirkt auch auf die Trend-Grafik und den einfachen Abstand im Rückblick-Test.
 
-**Verlaufsgraphen:** Stände älterer Modelle werden für die Grafiken mit dem aktuellen Modell und dem damaligen Wissen neu gerechnet und gestrichelt gezeigt, damit Modellwechsel keine Knicke erzeugen. Das Prognose-Log selbst bleibt unverändert.
+**Kurven statt Einzelwerte:** Die Dauern (Cryo-Test bis Static Fire, Static Fire bis Start, Cryo-Test bis Start, Generalprobe bis Start, Flugabstand, Test-Takt der Baureihe) werden nicht mehr als einzelne frühere Werte gezogen, sondern aus einer log-normalen Kurve durch diese Werte, jüngere stärker gewichtet. Die Breite enthält den bisherigen Streuzuschlag (18 %, beim Flugabstand 20 %, beim Takt 15 %), weil wenige Werte die Streuung unterschätzen. Ist seit einem Test schon Zeit vergangen, zieht die Kurve nur noch längere Dauern. Bisher galt jede schon verstrichene Dauer als „sofort“. Die Kurven passen sich bei jedem Lauf an neue Daten an. NET-Verzug und die angenommenen Abstände für wiederverwendete Fahrzeuge bleiben Einzelwerte.
+
+**Wirkung** (gleiche Daten, Mitte und 80 %-Bereich):
+- 06.12.2026, Flug 16: 04.01.2027 (23.12.2026 bis 23.01.2027) statt 05.01. (19.12.2026 bis 10.02.2027). Flug 17 06.02., Flug 18 27.03., Flug 19 19.05.2027.
+- 12.11.2026, Flug 16: 11.01.2027 statt 25.01.2027; der Sprung am 13.11. ist weg.
+- Rückblick-Test über alles: Fehler der Mitte 8,2 statt 8,1 Tage, Verzerrung −0,2 statt +1,9 Tage, im 80 %-Bereich 78 % statt 84 %, im 50 %-Bereich 50 % wie zuvor. Die Bereiche sind schmaler und treffen etwas seltener.
+
+**Verlaufsgraphen:** Jeder Log-Eintrag trägt jetzt `model_hash` (Code, Annahmen, ausgeschlossene Abstände). Stände eines anderen Modellstands werden für die Grafiken mit dem aktuellen Modell und dem damaligen Wissen neu gerechnet und gestrichelt gezeigt, damit Modelländerungen keine Knicke erzeugen. Die neu gerechneten Werte liegen in `data/cache/tracks.json` und werden nur bei einer Modelländerung neu erzeugt. Das Prognose-Log selbst bleibt unverändert.
 
 ## Zur Wiedervorlage
 
@@ -145,6 +155,8 @@ Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländer
 7. **LC-39A:** Die 60 % Wahrscheinlichkeit, der Plan vom 31.12.2026 und der Faktor 1,45 sind Annahmen. Der Zuschlag von im Median 30 Tagen beim nächsten Flug ist seit dem 16.11.2026 entfernt; prüfen, ob LC-39A wirklich rechtzeitig fertig war.
 8. **Lizenz:** Seit dem 16.11.2026 rechnen alle Flüge ohne Wartezeit. Prüfen, ob eine fehlende Lizenz einen Start doch verzögert hat.
 9. **Quellen:** TFRs, FAA-Betriebsplan, SpaceX-Termin und Strand- und Straßensperrungen kommen seit dem 11.11.2026 direkt aus Primärquellen (siehe oben); Notices to Mariners nur aus der NextSpaceflight-Checkliste, das NET aus Wikipedia und Launch Library. Die Prognose nutzt Sperrungen noch nicht als Signal. Mit `data/log/closures.jsonl` prüfen, wie zuverlässig eine Start-TFR den Starttag anzeigt, und dann entscheiden, ob sie in die Prognose eingeht.
+10. **Trend bei den nahen Flügen** (vereinbart am 06.12.2026): Die Jahreswerte enthalten Wachstum, die nahen Flüge nur die stärkere Gewichtung jüngerer Flüge. Prüfen, ob die Kurven für Testdauern und Flugabstand einen geschätzten Trend bekommen (Abstände schrumpfen pro Flug um einen Faktor aus den Daten). Bei V3 gibt es dafür erst wenige Flüge. Dazu gehört eine durchgehende Kette Cryo-Takt, Cryo-Test bis Static Fire, Static Fire bis Start für spätere Flüge, damit der Wechsel der Rechenweise beim ersten Test eines Ships keinen zusätzlichen Sprung erzeugt.
+11. **Kurven und Bereiche (1.12):** Mit den Kurven liegen im Rückblick-Test 78 % statt 84 % der Starts im 80 %-Bereich. Prüfen, ob der Streuzuschlag reicht.
 
 **Nach dem nächsten Start (Flug 16) außerdem prüfen** (vereinbart am 15.11.2026): Gibt es eine neue Tendenz beim Abstand vom letzten Static Fire bis zum Flug, und sollte die Vorhersage deshalb korrigiert werden? Wird die Zeit zwischen Cryo-Test und Flug wirklich kürzer? Bis dahin keine weiteren Änderungen am Modell.
 
