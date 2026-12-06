@@ -123,17 +123,13 @@ footer{font-size:.84rem;color:var(--ink2)}
 
 <section id="genauigkeit">
   <h2>Genauigkeit</h2>
-  <h3>Rückblick-Test</h3>
-  <p class="sub">Die Prognose für die Flüge ab 7, nachgerechnet mit dem damaligen Wissen und dem heutigen Modell. Fehler in Tagen zwischen Mitte und tatsächlichem Start. NET: offizieller Termin zum selben Zeitpunkt. Abstand: einfacher Abstand zum Vorflug. Verzerrung: positiv heißt zu spät vorhergesagt. Treffer: Anteil der Starts im 50 %- bzw. 80 %-Bereich.</p>
-  <div class="scroll" id="t-bt"></div>
   <h3>Wie sich die Prognose über die Zeit bewegt</h3>
-  <p class="sub">Durchgezogen und mit Punkt: die Werte, die hier tatsächlich standen, also dieselben wie oben. Gestrichelt: mit dem damaligen Wissen und dem heutigen Modell zurückgerechnet, für die Zeit vor dem Log. Waagerecht das Datum der Prognose, senkrecht der vorhergesagte Starttag.</p>
+  <div class="tabs" role="group" aria-label="Flüge"><button id="tr-next" aria-pressed="true">Nächste 4 Flüge</button><button id="tr-all" aria-pressed="false">Mit früheren Flügen</button></div>
   <div class="small4" id="c-tracks"></div>
   <div class="key"><span><i style="background:var(--band);opacity:.2"></i>80 %-Bereich</span><span><i style="background:var(--band)"></i>Mitte</span><span><i style="background:var(--band);opacity:.45"></i>Wahrscheinlichster Tag</span><span><i style="background:var(--s2)"></i>offizielles NET</span><span><i style="background:var(--ink)"></i>tatsächlicher Start</span></div>
-  <h3>Prognose-Log</h3>
-  <p class="sub" id="log-note"></p>
-  <div class="scroll" id="t-log"></div>
-  <div id="live-score" style="display:grid;gap:8px"></div>
+  <details><summary>Prognose-Log</summary><p class="sub" id="log-note"></p><div class="scroll" id="t-log"></div></details>
+  <details><summary>Bewertung der echten Prognosen</summary><div id="live-score" style="display:grid;gap:8px"></div></details>
+  <details><summary>Rückblick-Test</summary><p class="sub">Die Prognose für die Flüge ab 7, nachgerechnet mit dem damaligen Wissen und dem heutigen Modell. Fehler in Tagen zwischen Mitte und tatsächlichem Start. NET: offizieller Termin zum selben Zeitpunkt. Abstand: einfacher Abstand zum Vorflug. Verzerrung: positiv heißt zu spät vorhergesagt. Treffer: Anteil der Starts im 50 %- bzw. 80 %-Bereich.</p><div class="scroll" id="t-bt"></div></details>
 </section>
 
 <section id="artemis">
@@ -449,12 +445,9 @@ function renderLicense(){
   table($("t-lic"),["Flug","Lizenz","Wartezeit","Vertrauen","Grundlage",""],L0.map(x=>[x.n,x.license_date?fmt(x.license_date):"–",x.wait_max==null?"unklar":x.wait_max===0?"0":`${x.wait_min}–${x.wait_max}`,x.confidence,x.note,link(x.source,"Quelle")]));
 }
 
-function renderAccuracy(){
-  const B=D.backtest_summary;
-  const lab={"60":"60 Tage vorher","30":"30 Tage vorher","14":"14 Tage vorher","7":"7 Tage vorher","alle":"Alle"};
-  table($("t-bt"),["Vorlauf","Zeitpunkte","Fehler Modell","Fehler NET","NET-Werte","Fehler Abstand","Verzerrung","Treffer 50 %","Treffer 80 %"],Object.entries(B).sort((a,b)=>(+b[0]||-1)-(+a[0]||-1)).map(([k,v])=>[lab[k],v.count,de(v.model_mae)+" T",v.net_mae==null?"–":de(v.net_mae)+" T",v.net_count,de(v.cadence_mae)+" T",(v.model_bias>0?"+":"")+de(v.model_bias)+" T",Math.round(v.in50*100)+" %",Math.round(v.in80*100)+" %"]),[1,2,3,4,5,6,7,8]);
+function renderTracks(){
   const host=$("c-tracks");host.replaceChildren();
-  const drawn=Object.entries(D.tracks).filter(([,t])=>t.track.length>=2);
+  const drawn=Object.entries(D.tracks).filter(([,t])=>t.track.length>=2&&(tracksAll||!t.actual)).sort((a,b)=>a[0]-b[0]);
   drawn.forEach(([n,t])=>{const box=el("div");box.append(el("h3",{text:t.actual?`Flug ${n}, Start ${fmtS(t.actual)}`:`Flug ${n}, noch offen`}),el("div",{class:"chart",id:"tr-"+n}));host.append(box)});
   drawn.forEach(([n,t])=>{const cid="tr-"+n;
     const H=210,{svg,w}=svgFor(cid,H),L=48,R=w-6,T=8,B2=H-24,tr=t.track,xs=tr.map(p=>num(p.as_of)),vals=[...tr.flatMap(p=>[num(p.p10),num(p.p90),num(p.mode)]),...tr.filter(p=>p.net).map(p=>num(p.net))];if(t.actual)vals.push(num(t.actual));
@@ -469,11 +462,19 @@ function renderAccuracy(){
     const nets=tr.filter(p=>p.net);if(nets.length){let path="";nets.forEach((p,i)=>{const px=x(num(p.as_of)),py=y(num(p.net));path+=i?`H${px}V${py}`:`M${px} ${py}`});s("path",{d:path,fill:"none",stroke:"var(--s2)","stroke-width":2},svg)}
     if(t.actual)s("line",{x1:L,x2:R,y1:y(num(t.actual)),y2:y(num(t.actual)),stroke:"var(--ink)","stroke-width":1.5},svg);
     tr.forEach(p=>{const g=s("g",{},svg);s("rect",{x:x(num(p.as_of))-8,y:T,width:16,height:B2-T,fill:"transparent"},g);hover(g,`Am ${fmtS(p.as_of)}${p.issued?"":" (zurückgerechnet)"}: Mitte ${fmtS(p.p50)}, wahrscheinlichster Tag ${fmtS(p.mode)}, 80 % ${fmtS(p.p10)} – ${fmtS(p.p90)}${p.net?`, NET ${fmtS(p.net)}`:""}`)})});
+}
+
+let tracksAll=false;
+function renderAccuracy(){
+  const B=D.backtest_summary;
+  const lab={"60":"60 Tage vorher","30":"30 Tage vorher","14":"14 Tage vorher","7":"7 Tage vorher","alle":"Alle"};
+  table($("t-bt"),["Vorlauf","Zeitpunkte","Fehler Modell","Fehler NET","NET-Werte","Fehler Abstand","Verzerrung","Treffer 50 %","Treffer 80 %"],Object.entries(B).sort((a,b)=>(+b[0]||-1)-(+a[0]||-1)).map(([k,v])=>[lab[k],v.count,de(v.model_mae)+" T",v.net_mae==null?"–":de(v.net_mae)+" T",v.net_count,de(v.cadence_mae)+" T",(v.model_bias>0?"+":"")+de(v.model_bias)+" T",Math.round(v.in50*100)+" %",Math.round(v.in80*100)+" %"]),[1,2,3,4,5,6,7,8]);
+  renderTracks();
   $("log-note").textContent="Jeder Stand bleibt im Log und wird nie überschrieben: neu, sobald sich Daten oder Prognose ändern, sonst einmal pro Woche. Die Tabelle zeigt die Mitte der letzten Einträge, die vollständige Datei liegt unter data/log/forecasts.jsonl.";
   const ns=D.near.map(f=>f.n);
   table($("t-log"),["Stand","Modell",...ns.map(n=>`Flug ${n}`),`Flüge ${nextYear}`],[...D.log].reverse().slice(0,12).map(e=>[fmt(e.as_of),e.model_version,...ns.map(n=>{const x=e.flights.find(f=>f.n===n);return x?fmtS(x.p50):"–"}),e.years[nextYear]??"–"]));
   const live=$("live-score");live.replaceChildren();
-  if(D.scored.length){const b=el("div",{class:"scroll"});live.append(el("h3",{text:"Bewertung der echten Prognosen"}),b);table(b,["Prognose vom","Flug","Vorlauf","Fehler Mitte","Fehler wahrsch. Tag","Im 80 %-Bereich"],D.scored.slice(-20).reverse().map(x=>[fmt(x.as_of),x.n,x.lead+" T",x.error+" T",x.mode_error+" T",x.in80?"ja":"nein"]))}
+  if(D.scored.length){const b=el("div",{class:"scroll"});live.append(b);table(b,["Prognose vom","Flug","Vorlauf","Fehler Mitte","Fehler wahrsch. Tag","Im 80 %-Bereich"],D.scored.slice(-20).reverse().map(x=>[fmt(x.as_of),x.n,x.lead+" T",x.error+" T",x.mode_error+" T",x.in80?"ja":"nein"]))}
   else live.append(el("p",{class:"sub",text:"Echte Prognosen werden bewertet, sobald der erste vorhergesagte Flug gestartet ist."}));
 }
 
@@ -495,6 +496,7 @@ function renderData(){
 function renderAll(){renderHead();renderCards();renderIntervals();renderYears();renderArtemis();renderStand();renderTrends();renderVehicles();renderSlip();renderLicense();renderAccuracy();renderData()}
 function toggle(a,b,fn){$(a).addEventListener("click",()=>{$(a).setAttribute("aria-pressed","true");$(b).setAttribute("aria-pressed","false");fn()})}
 
+toggle("tr-next","tr-all",()=>{tracksAll=false;renderTracks()});toggle("tr-all","tr-next",()=>{tracksAll=true;renderTracks()});
 toggle("veh-ship","veh-booster",()=>{vehKind="ship";renderVehicles()});toggle("veh-booster","veh-ship",()=>{vehKind="booster";renderVehicles()});
 renderAll();
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(renderAll,150)});

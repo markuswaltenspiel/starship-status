@@ -314,17 +314,21 @@ def main():
         log.append(entry)
 
     tracks = {}
-    for f in data.flights[-3:]:
+    for f in data.flights:
+        if f["n"] < 13:
+            continue
         launch = model.d(f["date"])
         prev = model.d(data.flight(f["n"] - 1)["date"])
         tracks[str(f["n"])] = {"actual": f["date"], "track": track_for(data, f["n"], log, max(prev + timedelta(days=1), launch - timedelta(days=84)), launch - timedelta(days=1))}
     last_flight = model.d(data.flights[-1]["date"])
     nxt = data.flights[-1]["n"] + 1
-    open_track = track_for(data, nxt, log, last_flight + timedelta(days=1), today)
-    if near[0]["n"] == nxt and open_track and open_track[-1]["as_of"] != str(today):
-        # Unveränderte Prognose steht nicht erneut im Log; die Linie soll trotzdem bis heute reichen
-        open_track.append({**open_track[-1], "as_of": str(today)})
-    tracks[str(nxt)] = {"actual": None, "track": open_track}
+    for x in near:
+        # Nur der nächste Flug wird vor dem Log zurückgerechnet, spätere Flüge zeigen nur das Log
+        open_track = track_for(data, x["n"], log, last_flight + timedelta(days=1) if x["n"] == nxt else today, today)
+        if open_track and open_track[-1]["as_of"] != str(today):
+            # Unveränderte Prognose steht nicht erneut im Log; die Linie soll trotzdem bis heute reichen
+            open_track.append({**open_track[-1], "as_of": str(today)})
+        tracks[str(x["n"])] = {"actual": None, "track": open_track}
 
     if status:
         append(LOG / "runs.jsonl", {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": [{"id": s["id"], "label": s["label"], "url": s["url"], "ok": s["ok"], "detail": s["detail"]} for s in status]})
