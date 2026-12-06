@@ -38,7 +38,7 @@ Nicht automatisch: Notices to Mariners (NGA blockiert automatische Abrufe, USCG 
 Sind beide Static Fires durch und ist das NET höchstens 21 Tage entfernt, wird sie mit einer zweiten Kurve aus NET plus früherem Verzug verrechnet; die schmalere zählt mehr, das NET doppelt. Termine vor dem NET werden auf den NET-Tag gesetzt, oben steht die Mitte der Kurve.
 
 **Spätere Flüge:** Der letzte Test des Ships (Static Fire, sonst Cryo-Test) plus der frühere Abstand bis zum Start ergibt eine Kurve in Tagen. Ohne Test folgt das Ship dem Static-Fire-Takt seiner Baureihe, sonst dem Cryo-Takt, unabhängig von Startverzögerungen davor. Der Takt zählt ab dem letzten Ship davor, das ein Static Fire hatte oder für das eines geschätzt wird: Hatte ein Ship schon den Cryo-Test, aber noch kein Static Fire, bekommt es ein geschätztes Static Fire aus dem früheren Abstand Cryo-Test bis Static Fire.
-Termine vor dem NET und vor der Fertigstellung eines neuen Startplatzes rücken auf diesen Tag, ein früherer Flug blockiert nur denselben Startplatz, mindestens 10 Tage. Wechsel der Baureihe und Lizenzwartezeiten zählen hier nicht als normale Dauer.
+Termine vor dem NET rücken auf diesen Tag. Jeder Flug nimmt den Startplatz, der zuerst frei ist: den zuletzt genutzten (nach einem Start mindestens 10 Tage belegt) oder einen neuen wie LC-39A, sobald er fertig ist. Wechsel der Baureihe und Lizenzwartezeiten zählen hier nicht als normale Dauer.
 Wartezeiten auf die FAA-Lizenz rechnet die Prognose nicht ein, auch nicht beim nächsten Flug; für den ersten Flug von LC-39A gibt es keinen Zuschlag.
 
 ## Selbst ändern
@@ -121,6 +121,16 @@ Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländer
 **Wirkung** (Stand 25.11.2026, gleiche Daten): Flug 18 Mitte vom 14.05. auf den 04.04.2027, 80 %-Bereich 14.03. bis 29.04. statt 17.04. bis 12.06.2027. Flug 19 vom 13.07. auf den 03.06.2027. Flug 16 und 17 und die Jahreswerte ändern sich nicht, der Rückblick-Test auch nicht, weil er nur den nächsten Flug prüft.
 
 **Zur Wiedervorlage** gehört das zu Punkt 5 unten: Hält der Takt, wenn er an einem geschätzten statt an einem echten Static Fire hängt?
+
+## Modell 1.12 (06.12.2026)
+
+Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländerungen“.
+
+**Nächster freier Startplatz:** Flüge nach dem nächsten hatten einen festen Startplatz. Flug 16 wartete so mit 60 % auf LC-39A (Plan 31.12.2026, verlängert um den Faktor 1,45, also etwa Ende Januar). Sobald er der nächste Flug war, entfiel das, weil der nächste Flug den Startplatz als frei annimmt. Das erzeugte am 13.11.2026 einen Sprung ohne neue Information. Jetzt nimmt jeder spätere Flug den Startplatz, der zuerst frei ist: den zuletzt genutzten oder einen der zugeordneten neuen, sobald er fertig ist. Die Fahrzeugbereitschaft wird dabei nur einmal gezogen. Die Zuordnung in `flights.json` (60 % LC-39A) wirkt nicht mehr auf den Termin. Ob SpaceX tatsächlich so vorgeht, ist eine Annahme.
+
+**Wirkung** (gleiche Daten): Stand 12.11.2026 Flug 16 Mitte vom 25.01. auf den 13.01.2027, 80 %-Bereich 22.12.2026 bis 06.02.2027 statt 01.01. bis 24.02.2027. Ab dem 14.11. und heute ändert sich fast nichts, weil die Fahrzeuge der Engpass sind und nicht der Startplatz. Rückblick-Test unverändert (prüft nur den nächsten Flug), Jahreswerte bis 2032 um höchstens einen Flug anders.
+
+**Verlaufsgraphen:** Stände älterer Modelle werden für die Grafiken mit dem aktuellen Modell und dem damaligen Wissen neu gerechnet und gestrichelt gezeigt, damit Modellwechsel keine Knicke erzeugen. Das Prognose-Log selbst bleibt unverändert.
 
 ## Zur Wiedervorlage
 

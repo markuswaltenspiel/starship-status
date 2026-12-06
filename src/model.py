@@ -426,6 +426,8 @@ def sample_later_flight(data, n, as_of, rng, table, pad, pad_used):
         else:
             steps, anchor = test_spacing(data, ship, as_of, lambda v: data.cryo_first(v, as_of))
             result = from_cadence(steps or [60], anchor, cryo_pool) if anchor else after(60, cryo_pool)
+    if pad is None:
+        return max(result, 1)  # Startplatz wählt forecast_near
     # Ein neuer Startplatz ist eine Bedingung und keine Zusatzdauer: Es wartet nur, wer vor ihm fertig wäre
     floor = pad_used[pad] + cfg["pad"]["same_pad_floor_days"] if pad in pad_used else pad_opening(data, pad, as_of, rng)
     return max(result, floor, 1)
@@ -565,6 +567,8 @@ def forecast_near(data, as_of, count=4, sims=None, seed=1):
     standard = statistics.NormalDist()
     flown_pads = {f["pad"]: (d(f["date"]) - as_of).days for f in data.flights if d(f["date"]) <= as_of}
     pad_state = [dict(flown_pads) for _ in range(sims)]
+    last_pad = max((f for f in data.flights if d(f["date"]) <= as_of), key=lambda f: d(f["date"]), default=None)
+    candidates = sorted({data.assignment(n)[2] for n in numbers} | ({last_pad["pad"]} if last_pad else set()))
     columns, prevs = [], [None] * sims
     for i, n in enumerate(numbers):
         booster, ship, pad = data.assignment(n)
@@ -582,9 +586,13 @@ def forecast_near(data, as_of, count=4, sims=None, seed=1):
             curve = lambda z, mu=mu, sigma=sigma: math.exp(mu + sigma * z)
         else:
             # Spätere Flüge: Testfortschritt in Tagen, damit sich Verzögerungen nicht aufaddieren
-            share = data.meta["upcoming"].get(str(n), {}).get("pad_probability", 1)
-            pads = [pad if pad in flown_pads or rng.random() < share else "Pad 2" for _ in range(sims)]
-            stand = [sample_later_flight(data, n, as_of, rng, table, pads[k], pad_state[k]) for k in range(sims)]
+            # SpaceX nimmt den Startplatz, der zuerst frei ist: zuletzt genutzt, sonst ein neuer, sobald er fertig ist
+            stand = []
+            for k in range(sims):
+                ready = sample_later_flight(data, n, as_of, rng, table, None, pad_state[k])
+                floors = {c: pad_state[k][c] + data.cfg["pad"]["same_pad_floor_days"] if c in pad_state[k] else pad_opening(data, c, as_of, rng) for c in candidates}
+                pads[k] = min(floors, key=floors.get)
+                stand.append(max(ready, floors[pads[k]], 1))
             mid, left, right = day_curve(stand)
             curve = lambda z, mid=mid, left=left, right=right: mid + z * (left if z < 0 else right)
         # Glatte Kurve statt der wenigen früheren Abstände; die Reihenfolge bleibt, damit Folgeflüge zusammenhängen

@@ -1,5 +1,5 @@
 {
- "model_version": "1.11",
+ "model_version": "1.12",
  "simulations": 6000,
  "pad": {
   "same_pad_floor_days": 10,
