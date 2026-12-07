@@ -1,16 +1,8 @@
 {
 "beach": [],
 "beach_text": "",
-"road": [
-{
-"label": null,
-"start_local": "2026-12-06T23:30",
-"end_local": "2026-12-07T04:30",
-"start": "2026-12-07T05:30:00Z",
-"end": "2026-12-07T10:30:00Z"
-}
-],
-"road_text": "Description: Production to Port Date: December 6 11:30 PM to December 7 4:30 AM",
+"road": [],
+"road_text": "",
 "order": "No public notices at this time.",
 "previous_orders": [
 {
