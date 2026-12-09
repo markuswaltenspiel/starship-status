@@ -425,8 +425,14 @@ def forecast_net(data, n, as_of, table):
     if official:
         return official, True
     net = net_as_of(data, n, as_of)
-    day = credible_net_day(data, n, net, net_min_after_sf(data, n, table), as_of) if net else None
-    return ({**net, "net": str(day)} if day else None), False
+    gap = net_min_after_sf(data, n, table)
+    day = credible_net_day(data, n, net, gap, as_of) if net else None
+    if day:
+        return {**net, "net": str(day)}, False
+    if net and data.cfg["weights"].get("net_before_sf") and d(net["net"]) >= as_of and any(data.final_sf(v, n, as_of) for v in data.assignment(n)[:2]):
+        # Static Fire noch offen: Jede Simulation rückt das NET auf ihr eigenes Static Fire plus Mindestabstand
+        return {**net, "pending_gap": gap}, False
+    return None, False
 
 
 def net_slip_pool(data, before, lead, table=None):
@@ -599,7 +605,8 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, n
     if wdr_pool:
         pipeline = after((wdr - as_of).days, wdr_pool)
     else:
-        pipeline = after(max(ready(ship, ship_c), ready(booster, boost_c)), sfl)
+        sf_sample = max(ready(ship, ship_c), ready(booster, boost_c))
+        pipeline = after(sf_sample, sfl)
 
     # Solange ein Fahrzeug nicht fertig getestet ist, sagt auch der Flugabstand etwas; mit jedem Static Fire weniger
     this_flight = next((f for f in data.all_flights if f["n"] == n), None)
@@ -623,6 +630,8 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, n
     result = pipeline
     if net and slip_pool:
         lead = (d(net["net"]) - as_of).days
+        if net.get("pending_gap") is not None and not wdr_pool:
+            lead = max(lead, sf_sample + net["pending_gap"])
         result = max(lead + draw_slip(rng, slip_pool), floor if floor > 1 else 1)
     if prev_sample is not None:
         result = max(result, prev_sample + 1)
@@ -703,7 +712,8 @@ def forecast_near(data, as_of, count=4, sims=None, seed=1):
             slip_pool = net_slip_pool(data, n, used_lead, table) if used else None
             if used and 0 <= used_lead <= weights["near_lead_days"] and slip_pool:
                 net_mu, net_sigma = log_curve([sample_flight(data, n, as_of, rng, table, p, gap_pool, net=used, slip_pool=slip_pool) for p in prevs])
-                a, b = 1 / sigma ** 2, weights["official_net_weight" if official else "net_weight"] / net_sigma ** 2
+                weight = weights["official_net_weight"] if official else weights.get("net_pending_weight", weights["net_weight"]) if used.get("pending_gap") is not None else weights["net_weight"]
+                a, b = 1 / sigma ** 2, weight / net_sigma ** 2
                 mu, sigma = (a * mu + b * net_mu) / (a + b), (a * sigma + b * net_sigma) / (a + b)
             curve = lambda z, mu=mu, sigma=sigma: math.exp(mu + sigma * z)
         else:

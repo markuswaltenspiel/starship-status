@@ -1,5 +1,5 @@
 {
- "model_version": "1.13",
+ "model_version": "1.14",
  "simulations": 6000,
  "pad": {
   "same_pad_floor_days": 10,
@@ -13,7 +13,9 @@
   "official_net_weight": 4,
   "net_after_sf_days": 10,
   "net_after_sf_margin": 3,
-  "net_early_mode": "shift"
+  "net_early_mode": "shift",
+  "net_before_sf": true,
+  "net_pending_weight": 1
  },
  "long_term": {
   "scenario_weights": {
