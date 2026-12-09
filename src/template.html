@@ -172,6 +172,11 @@ footer{font-size:.84rem;color:var(--ink2)}
   </div>
   <div style="display:grid;gap:8px"><h3>Sperrungen aus Primärquellen</h3><div class="scroll" id="t-closures"></div><p class="sub" id="closures-note"></p></div>
   <details id="all-checks"><summary id="checks-summary">Alle Punkte der Checkliste</summary><ul class="steps" id="checks-all"></ul></details>
+  <details id="events-box"><summary id="events-summary">Ereignis-Log</summary>
+    <p class="sub" id="events-note"></p>
+    <div class="tabs" role="group" aria-label="Art der Ereignisse" id="events-tabs" style="margin-block:8px"></div>
+    <div class="scroll" id="t-events"></div>
+  </details>
   <div id="news-box" style="display:grid;gap:8px"><h3>Neueste Berichte</h3><ul class="notes" id="news"></ul></div>
 </section>
 
@@ -369,7 +374,7 @@ function renderStand(){
   $("next-note").textContent=chk.length?"Die Punkte kommen automatisch aus der NextSpaceflight-Checkliste. Das Programm notiert, wann ein Punkt umspringt. Eine offene Lizenz verschiebt die Prognose nicht, siehe Abschnitt Lizenz.":"Die Checkliste war beim letzten Lauf nicht verfügbar.";
   const done=chk.filter(i=>i.confirmed).length;$("checks-summary").textContent=`Alle Punkte der Checkliste: ${done} von ${chk.length} bestätigt`;
   $("checks-all").replaceChildren(...chk.map(i=>{const x=el("li");x.append(el("span",{text:i.title}),statusPill(i.confirmed?"good":"open",i.confirmed?"bestätigt":"offen"));return x}));
-  renderClosures();
+  renderClosures();renderEvents();
   $("news-box").hidden=!D.news.length;$("news").replaceChildren(...D.news.map(a=>{const x=el("li");x.append(link(a.url,a.title),document.createTextNode(a.date?` (${fmtS(a.date)})`:""));return x}));
   table($("t-following"),["Flug","Fahrzeug","Letzter Test"],D.following.flatMap(f=>[f.booster,f.ship].map(v=>[f.n,v.name,v.last?`${v.last.name}, ${fmtS(v.last.date)}`:"noch kein Test erfasst"])));
   const fl=D.flights,H=64,{svg,w}=svgFor("c-history",H),st=(w-4)/fl.length,col={success:"var(--good)",partial:"var(--warn)",failure:"var(--bad)",pending:"var(--muted)"};
@@ -387,6 +392,24 @@ function renderStand(){
   const roll=D.trends.gaps.map((x,i)=>x.rolling==null?null:[L+step*(i+.5),yy(x.rolling)]).filter(Boolean);
   if(roll.length>1)s("polyline",{points:roll.map(p=>p.join(",")).join(" "),fill:"none",stroke:"var(--ink)","stroke-width":2},c.svg);
   table($("t-gaps"),["Flug","Version","Tage seit Vorflug","Anmerkung"],g.map(x=>[x.n,x.version,x.gap,x.excluded||""]),[2]);
+}
+
+const EV_KIND={test:"Test",start:"Start",net:"NET",sperrung:"Sperrung",checkliste:"Checkliste",faa:"FAA",modell:"Modell"};
+const EV_TABS=[["alle","Alle",null],["tests","Tests und Starts",["test","start"]],["net","NET",["net"]],["sperrung","Sperrungen",["sperrung"]],["rest","Checkliste, FAA, Modell",["checkliste","faa","modell"]]];
+let evTab="alle";
+function evWhen(s){if(s.length<=10)return fmtS(s);const x=new Date(s);return fmtS(s)+", "+x.toLocaleTimeString("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit"})}
+function renderEvents(){
+  const all=D.events||[],kinds=(EV_TABS.find(x=>x[0]===evTab)||EV_TABS[0])[2],rows=kinds?all.filter(e=>kinds.includes(e.kind)):all;
+  $("events-summary").textContent=`Ereignis-Log: ${all.length} Einträge seit ${fmt(D.events_start)}`;
+  $("events-tabs").replaceChildren(...EV_TABS.map(([id,label,k])=>{const b=el("button",{"aria-pressed":String(id===evTab),text:`${label} (${k?all.filter(e=>k.includes(e.kind)).length:all.length})`});b.addEventListener("click",()=>{evTab=id;renderEvents()});return b}));
+  const shiftCell=e=>{const x=e.shift;if(!x)return null;const d=x.days,c=el("span",{text:`${e.flight?"":`Flug ${x.n}: `}${fmtS(x.after)}, ${d>0?"+":d<0?"−":"±"}${Math.abs(d)}${x.recomputed?"*":""}`});
+    if(d)c.style.color=d>0?"var(--bad)":"var(--good)";
+    hover(c,`Mitte der Prognose für Flug ${x.n}: vorher ${fmt(x.before)}, am Ende des Tages ${fmt(x.after)}, also ${d>0?`${d} Tage später`:d<0?`${-d} Tage früher`:"unverändert"}. Die Änderung gilt für den ganzen Tag, alle Ereignisse des Tages zusammen.${x.recomputed?" Nachgerechnet mit dem heutigen Modell und dem damaligen Wissen (vor Beginn des Prognose-Logs).":" Aus den veröffentlichten Ständen im Prognose-Log."}`);return c};
+  table($("t-events"),["Wann","Art","Flug","Ereignis","Prognose","Quelle"],rows.map(e=>[evWhen(e.date),EV_KIND[e.kind]||e.kind,e.flight,e.text,shiftCell(e),e.url?link(e.url,e.source):e.source]));
+  $("t-events").querySelectorAll("tbody td:first-child, tbody td:nth-child(5)").forEach(td=>td.style.whiteSpace="nowrap");
+  $("t-events").querySelectorAll("tbody tr").forEach((tr,i)=>{if(!rows[i].used){tr.style.color="var(--muted)";hover(tr,"Fließt nicht direkt in die Prognose ein")}});
+  const live=all.filter(e=>!e.backfill).length,bf=all.find(e=>e.backfill);
+  $("events-note").textContent=`Alles, was die Prognose bewegen kann, neueste zuerst, Jahr in der Zeile des Ereignisses. Grau: fließt nicht direkt in die Prognose ein (Sperrungen ohne Starttermin, Checkliste, NETs mit nur Monat oder Quartal, Static Fire mit einem Triebwerk, abgebrochene Startversuche). Die Einträge bis ${bf?fmt(bf.seen):"zum Beginn des Logs"} sind aus den gespeicherten Daten nachgetragen: Testereignisse von NextSpaceflight, NET-Verlauf aus Wikipedia-Historie und eigenen Notizen, für die Zeit vor dem ${fmt("2026-11-11")} nur die Sperranordnungen der Stadt Starbase. TFRs und angekündigte Sperrfenster gibt es erst ab dann, weil die FAA nur aktuelle TFRs zeigt. Seitdem schreibt jeder Lauf neue Ereignisse mit (bisher ${live}). Bei NET, TFR und Checkliste ist „Wann“ der Tag, an dem die Angabe auftauchte, bei Tests und Starts der Zeitpunkt des Ereignisses. Zeiten in deutscher Zeit. Prognose: Mitte des betroffenen Flugs am Ende des Tages und die Änderung in Tagen gegenüber dem Stand davor (rot später, grün früher). Sie gilt für alle Ereignisse eines Tages zusammen und enthält auch, dass der Vorlauf jeden Tag kürzer wird; ein Tag mehr oder weniger kann Zufall der Simulation sein. Mit * nachgerechnet mit dem heutigen Modell, weil das Prognose-Log erst am ${fmt(D.log_start||D.as_of)} beginnt; danach die damals veröffentlichten Stände, also einschließlich Modelländerungen.`;
 }
 
 let vehKind="ship";

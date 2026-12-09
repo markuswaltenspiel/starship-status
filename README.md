@@ -63,6 +63,8 @@ Im Normalbetrieb ist nichts zu tun. Wer eingreifen möchte, findet alles in `dat
 
 `data/log/forecasts.jsonl` ist das Prognose-Log. Einträge werden nur angehängt und nie geändert.
 
+`data/log/events.jsonl` ist das Ereignis-Log (`src/events.py`): Tests, Starts, NET-Änderungen, TFRs und Sperrungen, Checkliste, FAA-Mitteilungen und Modellstände, also alles, was die Prognose bewegen kann. Jeder Lauf hängt nur neue Einträge an. Der erste Lauf trägt rückwirkend ab dem 1.8.2026 nach, diese Einträge haben `backfill: true`. TFRs und Sperrfenster gibt es erst ab dem 11.11.2026, davor nur die Sperranordnungen der Stadt Starbase. `used: false` heißt, dass der Eintrag nicht direkt in die Prognose eingeht. Die Seite zeigt das Log eingeklappt unter „Aktueller Stand“.
+
 ## Lokal starten
 
 ```

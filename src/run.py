@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artemis
+import events
 import fetch
 import model
 import sources
@@ -307,6 +308,40 @@ def track_for(data, n, log, start, end, cache, current):
     return [{**p, "issued": False} for p in model.history_track(data, n, start, until)] + issued
 
 
+def event_shifts(data, rows, log, cache):
+    """Wie sich die Mitte der Prognose am Tag eines Ereignisses verschob, für den betroffenen Flug.
+    Ab dem zweiten Log-Tag aus den veröffentlichten Ständen (letzter Stand des Tages gegen den letzten davor),
+    davor mit dem heutigen Modell und dem damaligen Wissen nachgerechnet. Alle Ereignisse eines Tages teilen sich die Änderung."""
+    first = log[0]["as_of"] if log else "9999"
+    flown = {f["n"]: f["date"] for f in data.flights}
+    memo = {}
+
+    def published(n, until, inclusive):
+        hits = [x for e in log if (e["as_of"] <= until if inclusive else e["as_of"] < until) for x in e["flights"] if x["n"] == n]
+        return hits[-1]["p50"] if hits else None
+
+    def shift(day, n):
+        if (day, n) not in memo:
+            if day > first:
+                before, after, recomputed = published(n, day, False), published(n, day, True), False
+            else:
+                prev = str(model.d(day) - timedelta(days=1))
+                before = (recompute(data, prev, cache).get(str(n)) or {}).get("p50")
+                after = (recompute(data, day, cache).get(str(n)) or {}).get("p50")
+                recomputed = True
+            memo[(day, n)] = {"n": n, "before": before, "after": after, "days": (model.d(after) - model.d(before)).days, "recomputed": recomputed} if before and after else None
+        return memo[(day, n)]
+
+    out = {}
+    for r in rows:
+        day = r["date"][:10]
+        n = r.get("flight") or (sum(1 for f in data.flights if f["date"] < day) + 1)
+        if n in flown and flown[n] < day:
+            continue  # Flug war an dem Tag schon geflogen
+        out[r["key"]] = shift(day, n)
+    return out
+
+
 def build_page(payload):
     template = (ROOT / "src" / "template.html").read_text()
     blob = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
@@ -350,6 +385,8 @@ def main():
         append(logpath, entry)
         log.append(entry)
 
+    event_log = events.record(data, log)
+
     tracks, cache = {}, load_track_cache(current_hash)
     for f in data.flights:
         if f["n"] < 13:
@@ -366,6 +403,7 @@ def main():
             # Unveränderte Prognose steht nicht erneut im Log; die Linie soll trotzdem bis heute reichen
             open_track.append({**open_track[-1], "as_of": str(today)})
         tracks[str(x["n"])] = {"actual": None, "track": open_track}
+    shifts = event_shifts(data, [r for r in event_log if r["date"][:10] <= str(today)], log, cache)
     TRACK_CACHE.write_text(json.dumps({"model_hash": current_hash, "days": cache}, sort_keys=True, indent=0))
 
     if status:
@@ -407,6 +445,9 @@ def main():
         "spacex": data._cache("spacex", []), "ops_plan": ops_now, "faa": data.faa[-8:], "open_mishap": data.open_mishap(), "news": feed[::-1], "license_cleared": data.license_cleared(nxt), "milestones": model.milestone_stats(), "falcon": model.load("falcon_years"),
         "backtest_summary": model.backtest_summary(bt), "tracks": tracks, "log": log[-60:], "log_count": len(log), "scored": scored,
         "assumptions": cfg, "upcoming": data.meta["upcoming"],
+        "events": sorted(({**{k: r.get(k) for k in ("date", "kind", "flight", "text", "source", "used", "url", "seen", "backfill")}, "shift": shifts.get(r["key"])} for r in event_log),
+                         key=lambda r: r["date"], reverse=True),
+        "events_start": events.START, "log_start": log[0]["as_of"] if log else None,
     }
     build_page(payload)
     for x in near:
