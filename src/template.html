@@ -394,16 +394,16 @@ function renderStand(){
 }
 
 const EV_KIND={test:"Test",start:"Start",net:"NET",sperrung:"Sperrung",checkliste:"Checkliste",faa:"FAA",modell:"Modell"};
-const EV_TABS=[["alle","Alle",null],["tests","Tests und Starts",["test","start"]],["net","NET",["net"]],["sperrung","Sperrungen",["sperrung"]],["rest","Checkliste, FAA, Modell",["checkliste","faa","modell"]]];
+const EV_TABS=[["alle","Alle",null],["tests","Tests und Starts",["test","start"]],["net","NET",["net"]],["sperrung","Sperrungen",["sperrung","faa"]],["rest","Checkliste und Modell",["checkliste","modell"]]];
 let evTab="alle";
 function evWhen(s){if(s.length<=10)return fmtS(s);const x=new Date(s);return fmtS(s)+", "+x.toLocaleTimeString("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit"})}
 function renderEvents(){
   const all=D.events||[],kinds=(EV_TABS.find(x=>x[0]===evTab)||EV_TABS[0])[2],rows=kinds?all.filter(e=>kinds.includes(e.kind)):all;
   $("events-summary").textContent=`Ereignis-Log: ${all.length} Einträge seit ${fmt(D.events_start)}`;
   $("events-tabs").replaceChildren(...EV_TABS.map(([id,label,k])=>{const b=el("button",{"aria-pressed":String(id===evTab),text:`${label} (${k?all.filter(e=>k.includes(e.kind)).length:all.length})`});b.addEventListener("click",()=>{evTab=id;renderEvents()});return b}));
-  const shiftCell=e=>{const x=e.shift;if(!x)return null;const d=x.days,c=el("span",{text:`Flug ${x.n}: ${fmtS(x.after)}, ${d>0?"+":d<0?"−":"±"}${Math.abs(d)}${x.recomputed?"*":""}`});
+  const shiftCell=e=>{const x=e.shift;if(!x)return null;const d=x.days,c=el("span",{text:`Flug ${x.n}: ${fmtS(x.after)}, ${d>0?"+":d<0?"−":"±"}${Math.abs(d)}`});
     if(d)c.style.color=d>0?"var(--bad)":"var(--good)";
-    hover(c,`Mitte der Prognose für Flug ${x.n}: vorher ${fmt(x.before)}, am Ende des Tages ${fmt(x.after)}, also ${d>0?`${d} Tage später`:d<0?`${-d} Tage früher`:"unverändert"}. Das ist die Änderung über den ganzen Tag; sie enthält auch, dass der Vorlauf kürzer wird, und ein Tag kann Zufall der Simulation sein.${x.others&&x.others.length?` Am selben Tag außerdem: ${x.others.join("; ")}.`:""}${x.recomputed?" * Nachgerechnet mit dem heutigen Modell und dem damaligen Wissen, weil das Prognose-Log erst später beginnt.":" Aus den damals veröffentlichten Ständen."}`);return c};
+    hover(c,`Mitte der Prognose für Flug ${x.n}: vorher ${fmt(x.before)}, am Ende des Tages ${fmt(x.after)}, also ${d>0?`${d} Tage später`:d<0?`${-d} Tage früher`:"unverändert"}. Das ist die Änderung über den ganzen Tag; sie enthält auch, dass der Vorlauf kürzer wird, und ein Tag kann Zufall der Simulation sein.${x.others&&x.others.length?` Am selben Tag außerdem: ${x.others.join("; ")}.`:""}${x.recomputed?" Nachgerechnet mit dem heutigen Modell und dem damaligen Wissen, weil das Prognose-Log erst später beginnt.":" Aus den damals veröffentlichten Ständen."}`);return c};
   table($("t-events"),["Wann","Art","Flug","Ereignis","Prognose","Quelle"],rows.map(e=>[evWhen(e.date),EV_KIND[e.kind]||e.kind,e.flight,e.text,shiftCell(e),e.url?link(e.url,e.source):e.source]));
   $("t-events").querySelectorAll("tbody td:first-child, tbody td:nth-child(5)").forEach(td=>td.style.whiteSpace="nowrap");
   $("t-events").querySelectorAll("tbody tr").forEach((tr,i)=>{if(!rows[i].used){tr.style.color="var(--muted)";hover(tr,"Fließt nicht direkt in die Prognose ein")}});
