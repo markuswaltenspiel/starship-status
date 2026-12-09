@@ -332,13 +332,42 @@ def event_shifts(data, rows, log, cache):
             memo[(day, n)] = {"n": n, "before": before, "after": after, "days": (model.d(after) - model.d(before)).days, "recomputed": recomputed} if before and after else None
         return memo[(day, n)]
 
-    out = {}
+    # Die Änderung eines Tages steht nur bei einem Ereignis, das in die Prognose eingeht, nach dieser Reihenfolge.
+    # Ein Start wirkt auf den Folgeflug.
+    rank = {"modell": 0, "test": 1, "start": 2, "net": 3, "sperrung": 4, "faa": 5}
+    groups = {}
     for r in rows:
+        if not r.get("used") or r["kind"] not in rank:
+            continue
         day = r["date"][:10]
-        n = r.get("flight") or (sum(1 for f in data.flights if f["date"] < day) + 1)
+        n = r["flight"] + 1 if r["kind"] == "start" else r.get("flight") or (sum(1 for f in data.flights if f["date"] < day) + 1)
         if n in flown and flown[n] < day:
             continue  # Flug war an dem Tag schon geflogen
-        out[r["key"]] = shift(day, n)
+        groups.setdefault((day, n), []).append(r)
+    out = {}
+    for (day, n), group in groups.items():
+        group.sort(key=lambda r: rank[r["kind"]])
+        x = shift(day, n)
+        if x:
+            out[group[0]["key"]] = {**x, "others": [r["text"] for r in group[1:]]}
+    return out
+
+
+def merge_models(rows):
+    """Modellstände eines Tages als eine Zeile, nur für die Anzeige; das Log bleibt unverändert."""
+    out, by_day = [], {}
+    for r in rows:
+        if r["kind"] == "modell":
+            by_day.setdefault(r["date"][:10], []).append(r)
+        else:
+            out.append(r)
+    for day, group in by_day.items():
+        versions = list(dict.fromkeys(r["text"].split()[1].rstrip(",") for r in group))
+        introduced = any(r["text"].endswith("eingeführt") for r in group)
+        changed = sum(1 for r in group if not r["text"].endswith("eingeführt"))
+        name = versions[0] if len(versions) == 1 else " und ".join(versions) if len(versions) == 2 else f"{versions[0]} bis {versions[-1]}"
+        what = " und ".join(([" eingeführt".strip()] if introduced else []) + (["mehrfach angepasst" if changed > 1 else "angepasst"] if changed else []))
+        out.append({**group[0], "key": f"model:{day}", "text": f"Modell {name} {what}"})
     return out
 
 
@@ -403,7 +432,8 @@ def main():
             # Unveränderte Prognose steht nicht erneut im Log; die Linie soll trotzdem bis heute reichen
             open_track.append({**open_track[-1], "as_of": str(today)})
         tracks[str(x["n"])] = {"actual": None, "track": open_track}
-    shifts = event_shifts(data, [r for r in event_log if r["date"][:10] <= str(today)], log, cache)
+    shown_events = merge_models(event_log)
+    shifts = event_shifts(data, [r for r in shown_events if r["date"][:10] <= str(today)], log, cache)
     TRACK_CACHE.write_text(json.dumps({"model_hash": current_hash, "days": cache}, sort_keys=True, indent=0))
 
     if status:
@@ -445,7 +475,7 @@ def main():
         "spacex": data._cache("spacex", []), "ops_plan": ops_now, "faa": data.faa[-8:], "open_mishap": data.open_mishap(), "news": feed[::-1], "license_cleared": data.license_cleared(nxt), "milestones": model.milestone_stats(), "falcon": model.load("falcon_years"),
         "backtest_summary": model.backtest_summary(bt), "tracks": tracks, "log": log[-60:], "log_count": len(log), "scored": scored,
         "assumptions": cfg, "upcoming": data.meta["upcoming"],
-        "events": sorted(({**{k: r.get(k) for k in ("date", "kind", "flight", "text", "source", "used", "url", "seen", "backfill")}, "shift": shifts.get(r["key"])} for r in event_log),
+        "events": sorted(({**{k: r.get(k) for k in ("date", "kind", "flight", "text", "source", "used", "url", "seen", "backfill")}, "shift": shifts.get(r["key"])} for r in shown_events),
                          key=lambda r: r["date"], reverse=True),
         "events_start": events.START, "log_start": log[0]["as_of"] if log else None,
     }
