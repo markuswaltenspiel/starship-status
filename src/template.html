@@ -268,7 +268,7 @@ function renderHead(){
 function renderCards(){
   const host=$("cards");host.replaceChildren();
   D.near.forEach(f=>{const net=D.net_current[f.n],c=el("article",{class:"flightcard"});
-    c.append(el("div",{class:"label",text:`Flug ${f.n} · ${f.booster} / ${f.ship} · ${f.pad}`}),el("div",{class:"day",text:fmt(f.p50)}),el("div",{class:"prob",text:`Mitte der Prognose · wahrscheinlichster Tag ${fmtS(f.mode)}`}));
+    c.append(el("div",{class:"label",text:`Flug ${f.n} · ${f.booster} / ${f.ship}`}),el("div",{class:"day",text:fmt(f.p50)}),el("div",{class:"prob",text:`Mitte der Prognose · wahrscheinlichster Tag ${fmtS(f.mode)}`}));
     const dl=el("dl");[["Mitte",fmt(f.p50)],["50 %",`${fmtS(f.p25)} – ${fmtS(f.p75)}`],["80 %",`${fmtS(f.p10)} – ${fmtS(f.p90)}`],["NET",net?fmtS(net.net):"keines"]].forEach(([a,b])=>dl.append(el("dt",{text:a}),el("dd",{text:b})));
     c.append(dl);host.append(c)});
 }
@@ -358,7 +358,7 @@ function renderClosures(){
 
 function renderStand(){
   const n=D.next,lic=D.license.find(x=>x.n===n.n),net=D.net_current[n.n];
-  $("next-title").textContent=`Flug ${n.n}: ${n.booster.name} / ${n.ship.name}, ${n.pad}`;
+  $("next-title").textContent=`Flug ${n.n}: ${n.booster.name} / ${n.ship.name}`;
   const list=$("next-steps");list.replaceChildren();
   const chk=D.checklist&&D.checklist.flight===n.n?D.checklist.items:[];
   const found=name=>chk.find(i=>i.title===name);
