@@ -1,5 +1,5 @@
 {
- "model_version": "1.14",
+ "model_version": "1.13",
  "simulations": 6000,
  "pad": {
   "same_pad_floor_days": 10,
@@ -28,35 +28,33 @@
   "year_sigma": 0.15,
   "slip_multiplier": 2.75,
   "fleet": {
-   "production_growth": 1.25,
+   "production_growth": 1.2,
    "production_growth_sigma": 0.08,
    "cadence_jitter": 0.15,
    "pipeline_learning": 0.85,
    "pipeline_learning_sigma": 0.1,
    "pipeline_floor": 0.5,
-   "recovery_ramp_years": 1.2,
+   "recovery_share": [[0, 0.3], [1, 0.75], [2, 0.92], [3, 0.95]],
    "turnaround_learning": 0.72,
    "turnaround_sigma": 0.35,
    "stages": {
     "ship": {
-     "reuse_announced": "2026-10-20",
-     "reuse_target": "2027-01-31",
-     "reuse_sigma": 0.6,
-     "first_turnaround_days": 240,
+     "reuse_start": "2027-02-01",
+     "first_turnaround_days": 150,
      "min_turnaround_days": 30,
-     "recovery_max": 0.8,
      "service_life_flights": 10
     },
     "booster": {
-     "reuse_announced": "2026-10-20",
-     "reuse_target": "2026-12-31",
-     "reuse_sigma": 0.5,
+     "reuse_start": "2027-02-01",
      "first_turnaround_days": 150,
      "min_turnaround_days": 21,
-     "recovery_max": 0.9,
      "service_life_flights": 20
     }
    },
+   "factories": [
+    {"name": "Starbase", "cap": 12, "active": true, "basis": "Von Markus festgelegt: 2 Megabays mit je 3 Plätzen und die Gigabay mit 24 Plätzen reichen theoretisch für 15 Ships und 15 Booster in verschiedenen Baustadien; Hallen nie voll ausgelastet, daher 12"},
+    {"name": "Gigabay Florida", "cap": 10, "announced": "2026-07-15", "target": "2026-12-31", "basis": "SpaceX-Ziel: Betrieb Ende 2026; im Juli 2026 noch im Bau gezeigt, Stand Juli 2026 als Ankündigung gezählt. Obergrenze 10 von Markus festgelegt"}
+   ],
    "pad_learning": 0.75,
    "pad_gap_sigma": 0.25,
    "pad_slip_sigma": 0.25,

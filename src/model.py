@@ -749,6 +749,16 @@ def forecast_near(data, as_of, count=4, sims=None, seed=1):
     return out, all_runs, numbers
 
 
+def interpolate(points, x):
+    """Linear zwischen Stützstellen [[x, y], ...], außerhalb der erste bzw. letzte Wert."""
+    if x <= points[0][0]:
+        return points[0][1]
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return points[-1][1]
+
+
 def production_pool(data, as_of, prefix="S"):
     """Abstände zwischen den ersten Cryo-Tests neuer Fahrzeuge der aktuellen Baureihe, jüngere zählen stärker."""
     named = [v for v in data.vehicles if re.fullmatch(rf"{prefix}\d+", v) and data.cryo_first(v, as_of)]
@@ -823,7 +833,6 @@ def sample_fleet(data, as_of, rng, near_vehicles):
     before = data.next_flight_number()
     modern = tuple(range(1, 7)) + FIRST_OF_VERSION
     offset = lambda day: (day - as_of).days
-    stretched = lambda announced, target, sigma: offset(d(announced)) + (d(target) - d(announced)).days * lt["slip_multiplier"] * math.exp(rng.gauss(0, sigma))
     sf_launch = weighted_pool(table, "last_sf_launch", data.cfg, before, IGNORE_SF_LAUNCH + FIRST_OF_VERSION) or [(20, 1)]
     stages = {}
     for stage, c in fc["stages"].items():
@@ -831,7 +840,8 @@ def sample_fleet(data, as_of, rng, near_vehicles):
         history = reflights(data, stage, as_of)
         v3 = [r for r in history if r["version"] == "V3"]
         # Echte Flüge ersetzen die Annahmen; der erste Reflug der Baureihe V3 setzt den Startpunkt
-        start = offset(v3[0]["date"]) if v3 else max(0.0, stretched(c["reuse_announced"], c["reuse_target"], c["reuse_sigma"]))
+        # Start der Wiederverwendung: von Markus festgelegt (reuse_start), ohne Verzugsfaktor
+        start = offset(v3[0]["date"]) if v3 else max(0.0, offset(d(c["reuse_start"])))
         first = statistics.median(r["days"] for r in history[-3:]) if history else c["first_turnaround_days"]
         # Fertigung: weiter im Takt der Cryo-Tests ab dem letzten getesteten Fahrzeug
         tested = [(int(v[1:]), data.cryo_first(v, as_of)) for v in data.vehicles if re.fullmatch(rf"{prefix}\d+", v) and data.cryo_first(v, as_of)]
@@ -840,7 +850,7 @@ def sample_fleet(data, as_of, rng, near_vehicles):
         waiting = sorted(offset(c2) for k, c2 in tested if k > used)
         cryo_sf = weighted_pool(table, f"{stage}_cryo_sf", data.cfg, before, modern + (IGNORE_BOOSTER_CRYO_SF if stage == "booster" else ())) or [(50, 1)]
         stages[stage] = {"start": start, "first_turnaround": first * math.exp(rng.gauss(0, .3)), "min_turnaround": c["min_turnaround_days"],
-                         "recovery": min(.97, c["recovery_max"] * math.exp(rng.gauss(0, .08))), "life": max(2, round(c["service_life_flights"] * math.exp(rng.gauss(0, .35)))),
+                         "recovery": math.exp(rng.gauss(0, .08)), "life": max(2, round(c["service_life_flights"] * math.exp(rng.gauss(0, .35)))),
                          "cadence": fit_curve(production_pool(data, as_of, prefix), fc["cadence_jitter"]), "last_cryo": offset(last_cryo),
                          "skip": used - last_number, "waiting": waiting, "cryo_sf": fit_curve(cryo_sf)}
     slip = math.exp(rng.gauss(0, fc["pad_slip_sigma"]))
@@ -848,9 +858,14 @@ def sample_fleet(data, as_of, rng, near_vehicles):
     for p in fc["pads"]:
         opens = None if p.get("active") else offset(d(p["announced"])) + (d(p["target"]) - d(p["announced"])).days * lt["slip_multiplier"] * slip
         pads.append({"name": p["name"], "site": p["site"], "opens": None if opens is None else max(0.0, opens)})
+    # Fabrikstandorte: Obergrenze für Fahrzeuge in Benutzung je Stufe; neue Standorte nach Plan, verlängert wie die Startplätze
+    factories = []
+    for f in fc["factories"]:
+        opens = None if f.get("active") else max(0.0, offset(d(f["announced"])) + (d(f["target"]) - d(f["announced"])).days * lt["slip_multiplier"] * math.exp(rng.gauss(0, fc["pad_slip_sigma"])))
+        factories.append({"name": f["name"], "cap": f["cap"], "opens": opens})
     growth = growth_path(fc["production_growth"] * math.exp(rng.gauss(0, fc["production_growth_sigma"])), lt["year_sigma"], rng)
     learning = min(1.0, fc["pipeline_learning"] * math.exp(rng.gauss(0, fc["pipeline_learning_sigma"])))
-    return {"stages": stages, "pads": pads, "growth": growth, "learning": fc["turnaround_learning"] * math.exp(rng.gauss(0, .08)),
+    return {"stages": stages, "pads": pads, "factories": factories, "growth": growth, "learning": fc["turnaround_learning"] * math.exp(rng.gauss(0, .08)),
             "pipeline_learning": learning, "sf_launch": fit_curve(sf_launch)}
 
 
@@ -885,13 +900,18 @@ class Fleet:
             days += math.exp(mu + sigma * self.rng.gauss(0, 1))
         return days * shrink
 
+    def _cap(self, day):
+        """Wie viele Fahrzeuge je Stufe gleichzeitig in Benutzung sein können (bereit, wartend, in Wartung)."""
+        return sum(f["cap"] for f in self.params["factories"] if f["opens"] is None or f["opens"] <= day)
+
     def _build(self, stage, until):
         while self.next_build[stage] <= until or not self.stock[stage]:
             cryo = self.next_build[stage]
             if self.skip[stage] > 0:
                 self.skip[stage] -= 1  # Fahrzeug gehört zu einem der nahen Flüge
-            else:
+            elif len(self.stock[stage]) < self._cap(cryo) or not self.stock[stage]:
                 heapq.heappush(self.stock[stage], (cryo + self._latency(stage, cryo), 0))
+            # sonst ist die Obergrenze erreicht: gebaut wird nur Ersatz für verlorene oder ausgemusterte Fahrzeuge
             self.next_build[stage] += self._interval(stage, cryo)
 
     def block(self, day, days):
@@ -918,7 +938,7 @@ class Fleet:
         c = self.params["stages"][stage]
         if start >= c["start"]:
             years = (start - c["start"]) / 365
-            recovery = c["recovery"] * (1 - math.exp(-years / self.fc["recovery_ramp_years"]))
+            recovery = min(.97, c["recovery"] * interpolate(self.fc["recovery_share"], years))
             if flown + 1 < c["life"] and self.rng.random() < recovery:
                 service = max(c["min_turnaround"], c["first_turnaround"] * self.params["learning"] ** years)
                 heapq.heappush(self.stock[stage], (start + service * self.rng.lognormvariate(0, self.fc["turnaround_sigma"]), flown + 1))
@@ -1046,6 +1066,7 @@ def forecast_years(data, as_of, runs, last_year=2032, seed=2, numbers=None):
         "reuse_share": {str(y): round(100 * r["reused_ship"] / r["flights"]) for y, r in fleet_flights.items() if r["flights"] and y > as_of.year},
         "first_ship_reuse": middle_day([p["stages"]["ship"]["start"] for p in fleet_samples]),
         "pads": [{"name": pad["name"], "opens": None if pad.get("active") else middle_day([p["pads"][i]["opens"] for p in fleet_samples])} for i, pad in enumerate(lt["fleet"]["pads"])],
+        "factories": [{"name": f["name"], "cap": f["cap"], "opens": None if f.get("active") else middle_day([p["factories"][i]["opens"] for p in fleet_samples])} for i, f in enumerate(lt["fleet"]["factories"])],
     }
     out = {"flight_days": flight_days, "current_rate": round(current, 1), "production_12m": produced, "fleet": fleet_view, "scenarios": {}}
     out["per_year"] = {str(y): stats(v) for y, v in per_year.items()}
