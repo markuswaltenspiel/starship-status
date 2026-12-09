@@ -328,8 +328,8 @@ def main():
     fingerprint = hashlib.sha256((json.dumps(data.vehicles, sort_keys=True) + json.dumps(data.net, sort_keys=True) + json.dumps(data.flights, sort_keys=True) + json.dumps(cfg, sort_keys=True) + json.dumps(data.status, sort_keys=True) + json.dumps(data.faa, sort_keys=True) + (ROOT / "data" / "manual" / "artemis.json").read_text()).encode()).hexdigest()[:16]
     seed = int(fingerprint[:8], 16)
 
-    near, runs, _ = model.forecast_near(data, today, seed=seed)
-    years = model.forecast_years(data, today, runs, seed=seed + 1)
+    near, runs, numbers = model.forecast_near(data, today, seed=seed)
+    years = model.forecast_years(data, today, runs, seed=seed + 1, numbers=numbers)
     flight_days = years.pop("flight_days")
     moon = artemis.forecast(today, flight_days, seed=seed + 2)
     few_tankers = artemis.forecast(today, flight_days, seed=seed + 2, tankers=(6, 8))

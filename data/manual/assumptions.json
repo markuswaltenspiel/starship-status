@@ -1,5 +1,5 @@
 {
- "model_version": "1.12",
+ "model_version": "1.13",
  "simulations": 6000,
  "pad": {
   "same_pad_floor_days": 10,
@@ -9,19 +9,29 @@
   "net_weight": 2,
   "near_lead_days": 21,
   "net_window_days": 3,
-  "net_window_min_values": 10
+  "net_window_min_values": 10,
+  "official_net_weight": 4,
+  "net_after_sf_days": 10,
+  "net_after_sf_margin": 3,
+  "net_early_mode": "shift"
  },
  "long_term": {
   "scenario_weights": {
    "falcon": 0.2,
-   "fleet": 0.43,
-   "target": 0.37
+   "fleet": 0.6,
+   "target": 0.2
   },
   "falcon_growth": 1.37,
+  "falcon_growth_sigma": 0.06,
+  "year_sigma": 0.15,
   "slip_multiplier": 2.75,
   "fleet": {
    "production_growth": 1.25,
-   "production_growth_sigma": 0.2,
+   "production_growth_sigma": 0.08,
+   "cadence_jitter": 0.15,
+   "pipeline_learning": 0.85,
+   "pipeline_learning_sigma": 0.1,
+   "pipeline_floor": 0.5,
    "recovery_ramp_years": 1.2,
    "turnaround_learning": 0.72,
    "turnaround_sigma": 0.35,
@@ -64,11 +74,13 @@
   "hazard_at_14": 0.2,
   "hazard_exponent": -0.6,
   "stand_down": [
-   {"name": "Lange Pause: Startplatz zerstört oder Umbau nötig", "share": 0.15, "days": [90, 180], "basis": "Falcon 9 CRS-7 2015 (177 Tage), AMOS-6 2016 (135 Tage, Startplatz zerstört); Starship Flug 1 2023 (Startplatz beschädigt)"},
+   {"name": "Lange Pause: Startplatz zerstört oder Umbau nötig", "share": 0.15, "pad_damage": true, "days": [90, 180], "basis": "Falcon 9 CRS-7 2015 (177 Tage), AMOS-6 2016 (135 Tage, Startplatz zerstört); Starship Flug 1 2023 (Startplatz beschädigt)"},
    {"name": "Fahrzeug verloren", "share": 0.55, "days": [7, 45], "basis": "Starship Flug 7 bis 9 (2025, grob 0 bis 40 Tage über dem normalen Abstand), Falcon 9 Starlink 9-3 2024 (15 Tage)"},
    {"name": "Panne ohne Verlust", "share": 0.3, "days": [3, 10], "basis": "Falcon 9 Starlink 8-6 2024 (3), Crew-9 2024 (9), Starlink 12-20 2025 (etwa 7), Starlink 17-32 2026 (5)"}
   ],
-  "gap_sigma": 0.35
+  "gap_sigma": 0.35,
+  "long_pause_exponent": -0.7,
+  "long_pause_min_share": 0.03
  },
  "comparators": [],
  "recency_half_life_flights": 3,
@@ -76,7 +88,8 @@
   14,
   40
  ],
- "cadence_share": 0.5,
+ "cadence_share": [0.5, 0.35],
+ "reuse_turnaround_days": [30, 45, 60],
  "review_after_flight": 17,
  "open_mishap_days": [
   30,

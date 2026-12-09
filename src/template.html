@@ -1,3 +1,6 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Starship-Prognose</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,6 +81,27 @@ details[open] summary{margin-bottom:8px}
 ul.notes{margin:0;padding-left:18px;display:grid;gap:6px;max-width:72ch}
 #t-artemis td:nth-child(1){min-width:150px}#t-artemis td:nth-child(6){min-width:320px}
 footer{font-size:.84rem;color:var(--ink2)}
+.yearcharts{display:grid;gap:28px}
+.yearcharts>*{min-width:0;display:grid;gap:10px;align-content:start}
+/* Mobil: Flugkarten und Verlaufsgrafiken zu zweit, alles andere untereinander */
+@media (max-width:640px){
+  body{font-size:15px}
+  .wrap{gap:40px}
+  h2{font-size:1.7rem}
+  .flightgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flightcard{padding:10px 10px 12px;gap:4px}
+  .flightcard .label{font-size:.72rem;line-height:1.35}
+  .flightcard .day{font-size:1.65rem}
+  .flightcard .prob{font-size:.78rem;line-height:1.35}
+  .flightcard dl{grid-template-columns:minmax(0,1fr);gap:0;font-size:.78rem}
+  .flightcard dt{margin-top:5px}
+  .flightcard dd{font-size:.8rem}
+  .small4{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+  .small4 h3{font-size:.88rem}
+  .chart text{font-size:11px}
+  .key{font-size:.8rem}
+  table{font-size:.82rem}
+}
 </style>
 <div class="wrap">
 <header class="top">
@@ -101,11 +125,11 @@ footer{font-size:.84rem;color:var(--ink2)}
 
 <section id="jahre">
   <h2>Flüge pro Jahr</h2>
-  <div class="two">
+  <div class="yearcharts">
     <div><h3>Prognose je Kalenderjahr</h3><div class="chart" id="c-years"></div><div class="key"><span><i style="background:var(--band);opacity:.25"></i>80 %-Bereich</span><span><i style="background:var(--band);opacity:.6"></i>50 %-Bereich</span><span><i class="round" style="background:var(--ink)"></i>Mitte</span></div></div>
-    <div><h3>Wo steht Starship gegenüber Falcon 9?</h3><div class="chart" id="c-falcon"></div><div class="key"><span><i class="round" style="background:var(--s2)"></i>Falcon 9</span><span><i class="round" style="background:var(--s1)"></i>Starship</span><span><i class="round" style="background:var(--band);opacity:.35"></i>Starship, Prognose</span></div><p class="sub" id="falcon-note"></p></div>
+    <div><h3>Starship und Falcon 9 ab dem ersten Flug</h3><div class="chart" id="c-falcon"></div><div class="key"><span><i class="round" style="background:var(--s2)"></i>Falcon 9</span><span><i class="round" style="background:var(--s1)"></i>Starship</span><span><i style="background:var(--band);opacity:.3"></i>Starship, Prognose 50 %-Bereich</span><span><i class="round" style="background:var(--band);opacity:.55"></i>Mitte</span></div><p class="sub" id="falcon-note"></p></div>
   </div>
-  <details open><summary>Drei Szenarien für das Wachstum</summary><p class="sub">Wie schnell die Flugzahl wächst, ist unsicher. Deshalb rechnet die Prognose oben mit drei möglichen Entwicklungen: Jede Simulation lost eine davon nach ihrem Gewicht aus. Die Tabelle zeigt die Mitte je Szenario.</p><div class="scroll" id="t-scen"></div><p class="sub" id="fleet-note"></p></details>
+  <details open><summary>Drei Szenarien für das Wachstum</summary><p class="sub">Wie schnell die Flugzahl wächst, ist unsicher. Deshalb rechnet die Prognose oben mit drei möglichen Entwicklungen: Jede Simulation lost eine davon nach ihrem Gewicht aus. Die Tabelle zeigt die Mitte je Szenario.</p><div class="scroll" id="t-scen"></div><ul class="notes sub" id="scen-notes" style="margin-block:10px"></ul><p class="sub" id="fleet-note"></p></details>
 </section>
 
 <section id="fahrzeuge">
@@ -126,10 +150,10 @@ footer{font-size:.84rem;color:var(--ink2)}
   <h3>Wie sich die Prognose über die Zeit bewegt</h3>
   <div class="tabs" role="group" aria-label="Flüge"><button id="tr-next" aria-pressed="true">Nächste 4 Flüge</button><button id="tr-all" aria-pressed="false">Mit früheren Flügen</button></div>
   <div class="small4" id="c-tracks"></div>
-  <div class="key"><span><i style="background:var(--band);opacity:.2"></i>80 %-Bereich</span><span><i style="background:var(--band)"></i>Mitte</span><span><i style="background:var(--band);opacity:.45"></i>Wahrscheinlichster Tag</span><span><i style="background:var(--s2)"></i>offizielles NET</span><span><i style="background:var(--ink)"></i>tatsächlicher Start</span></div>
+  <div class="key"><span><i style="background:var(--band);opacity:.2"></i>80 %-Bereich</span><span><i style="background:var(--band)"></i>Mitte</span><span><i style="background:var(--band);opacity:.45"></i>Wahrscheinlichster Tag</span><span><i style="background:var(--s2)"></i>NET</span><span><i style="background:var(--ink)"></i>tatsächlicher Start</span></div>
   <details><summary>Prognose-Log</summary><p class="sub" id="log-note"></p><div class="scroll" id="t-log"></div></details>
   <details><summary>Bewertung der echten Prognosen</summary><div id="live-score" style="display:grid;gap:8px"></div></details>
-  <details><summary>Rückblick-Test</summary><p class="sub">Die Prognose für die Flüge ab 7, nachgerechnet mit dem damaligen Wissen und dem heutigen Modell. Fehler in Tagen zwischen Mitte und tatsächlichem Start. NET: offizieller Termin zum selben Zeitpunkt. Abstand: einfacher Abstand zum Vorflug. Verzerrung: positiv heißt zu spät vorhergesagt. Treffer: Anteil der Starts im 50 %- bzw. 80 %-Bereich.</p><div class="scroll" id="t-bt"></div></details>
+  <details><summary>Rückblick-Test</summary><p class="sub">Die Prognose für die Flüge ab 7, nachgerechnet mit dem damaligen Wissen und dem heutigen Modell. Fehler in Tagen zwischen Mitte und tatsächlichem Start. NET: der zum selben Zeitpunkt bekannte Termin. Abstand: einfacher Abstand zum Vorflug. Verzerrung: positiv heißt zu spät vorhergesagt. Treffer: Anteil der Starts im 50 %- bzw. 80 %-Bereich.</p><div class="scroll" id="t-bt"></div></details>
 </section>
 
 <section id="artemis">
@@ -213,7 +237,7 @@ function link(url,label){if(!/^https:\/\//.test(url||""))return document.createT
 function table(host,head,rows,numeric=[]){const t=el("table"),tr=el("tr");head.forEach((h,i)=>tr.append(el("th",{text:h,class:numeric.includes(i)?"num":""})));const th=el("thead");th.append(tr);t.append(th);const tb=el("tbody");rows.forEach(r=>{const row=el("tr");r.forEach((c,i)=>{const td=el("td",{class:numeric.includes(i)?"num":""});if(c instanceof Node)td.append(c);else td.textContent=c==null?"–":c;row.append(td)});tb.append(row)});t.append(tb);host.replaceChildren(t)}
 const tip=$("tip");
 function hover(node,text){const show=e=>{tip.textContent=text;tip.hidden=false;const r=tip.getBoundingClientRect(),b=node.getBoundingClientRect(),x=(e.clientX||b.x)+12,y=(e.clientY||b.y)+12;tip.style.left=Math.max(4,Math.min(x,innerWidth-r.width-8))+"px";tip.style.top=Math.max(4,Math.min(y,innerHeight-r.height-8))+"px"};node.addEventListener("pointermove",show);node.addEventListener("pointerenter",show);node.addEventListener("pointerleave",()=>tip.hidden=true);node.setAttribute("tabindex","0");node.setAttribute("aria-label",text);node.addEventListener("focus",show);node.addEventListener("blur",()=>tip.hidden=true)}
-function svgFor(id,h){const host=$(id),w=Math.max(host.clientWidth||320,260),svg=s("svg",{viewBox:`0 0 ${w} ${h}`,role:"img"});host.replaceChildren(svg);return{svg,w,h}}
+function svgFor(id,h){const host=$(id),w=Math.max(host.clientWidth||320,150),svg=s("svg",{viewBox:`0 0 ${w} ${h}`,role:"img"});host.replaceChildren(svg);return{svg,w,h}}
 const lin=(a,b,c,d)=>x=>c+(x-a)/(b-a||1)*(d-c);
 function monthTicks(a,b,maxN){const out=[],span=(b-a)/2.6e9,step=Math.max(1,Math.ceil(span/maxN));let d=new Date(a);d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));while(d.getTime()<=b){out.push(d.getTime());d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+step,1))}return out}
 const monthLabel=t=>{const x=new Date(t);return x.getUTCMonth()===0?String(x.getUTCFullYear()):MON[x.getUTCMonth()]};
@@ -241,7 +265,7 @@ function renderCards(){
   const host=$("cards");host.replaceChildren();
   D.near.forEach(f=>{const net=D.net_current[f.n],c=el("article",{class:"flightcard"});
     c.append(el("div",{class:"label",text:`Flug ${f.n} · ${f.booster} / ${f.ship} · ${f.pad}`}),el("div",{class:"day",text:fmt(f.p50)}),el("div",{class:"prob",text:`Mitte der Prognose · wahrscheinlichster Tag ${fmtS(f.mode)}`}));
-    const dl=el("dl");[["Mitte",fmt(f.p50)],["50 %",`${fmtS(f.p25)} – ${fmtS(f.p75)}`],["80 %",`${fmtS(f.p10)} – ${fmtS(f.p90)}`],["NET offiziell",net?fmtS(net.net):"keines"]].forEach(([a,b])=>dl.append(el("dt",{text:a}),el("dd",{text:b})));
+    const dl=el("dl");[["Mitte",fmt(f.p50)],["50 %",`${fmtS(f.p25)} – ${fmtS(f.p75)}`],["80 %",`${fmtS(f.p10)} – ${fmtS(f.p90)}`],["NET",net?fmtS(net.net):"keines"]].forEach(([a,b])=>dl.append(el("dt",{text:a}),el("dd",{text:b})));
     c.append(dl);host.append(c)});
 }
 
@@ -261,7 +285,7 @@ function renderIntervals(){
     comps.filter(c=>c.flight===f.n).forEach(c=>{const nx=x(num(c.date));s("path",{d:`M${nx-5} ${cy+11}h10l-5 7z`,fill:"var(--muted)"},svg)});
     hover(g,`Flug ${f.n}: Mitte ${fmt(f.p50)}. Wahrscheinlichster Tag ${fmt(f.mode)}. 50 % ${fmtS(f.p25)} – ${fmtS(f.p75)}. 80 % ${fmtS(f.p10)} – ${fmtS(f.p90)}.`)});
   const k=$("k-intervals");k.replaceChildren();
-  [["80 %-Bereich","background:var(--band);opacity:.28",""],["50 %-Bereich","background:var(--band);opacity:.7",""],["Mitte","background:var(--ink)","round"],["offizielles NET","background:var(--s2)","dia"]].forEach(([t,st,c])=>{const sp=el("span"),i=el("i",{style:st});if(c)i.className=c;sp.append(i,document.createTextNode(t));k.append(sp)});
+  [["80 %-Bereich","background:var(--band);opacity:.28",""],["50 %-Bereich","background:var(--band);opacity:.7",""],["Mitte","background:var(--ink)","round"],["NET","background:var(--s2)","dia"]].forEach(([t,st,c])=>{const sp=el("span"),i=el("i",{style:st});if(c)i.className=c;sp.append(i,document.createTextNode(t));k.append(sp)});
   if(comps.length)k.append(el("span",{text:`▼ ${comps.map(c=>`${c.label}: ${fmtS(c.date)}`).join(", ")}`}));
   const label=m=>{const[y,mm]=m.split("-");return `${MON[+mm-1]} ${y}`};
   table($("t-months"),["Bis Ende",...D.near.map(f=>`Flug ${f.n}`)],D.near[0].months.map((m,i)=>[label(m.month),...D.near.map(f=>Math.round(f.months[i].p*100)+" %")]),D.near.map((_,i)=>i+1));
@@ -281,21 +305,34 @@ function renderYears(){
     s("text",{x:cx,y:H-8,"text-anchor":"middle",text:w<420?"’"+y.slice(2):y},svg);
     s("rect",{x:cx-step/2,y:T,width:step,height:B-T,fill:"transparent"},g);
     hover(g,`${y}: Mitte ${a.p50} Flüge, 50 % ${a.p25}–${a.p75}, 80 % ${a.p10}–${a.p90}`)});
-  const H2=290,f=svgFor("c-falcon",H2),l2=38,r2=f.w-10,t2=12,b2=H2-26;
-  let cum=0;const all=Object.entries(D.falcon.years).map(([y,v])=>{cum+=v;return{y,v,cum}}),fp=all.filter(p=>p.v>0&&p.cum>=2);
-  const byYear={};D.flights.forEach(x=>{const y=x.date.slice(0,4);byYear[y]=(byYear[y]||0)+1});let sc=0;
-  const sp=Object.entries(byYear).filter(([y])=>+y<+D.as_of.slice(0,4)).map(([y,v])=>{sc+=v;return{y,v,cum:sc}});
-  const fc=Object.keys(m).slice(1).map(y=>({y,v:m[y].p50,cum:c[y].p50}));
-  $("falcon-note").textContent="Beide Achsen logarithmisch. Waagerecht die Flüge insgesamt bis Jahresende, senkrecht die Flüge im Jahr.";
-  const xmax=Math.max(...fp.map(p=>p.cum),...fc.map(p=>p.cum)),ymax=Math.max(...fp.map(p=>p.v),...fc.map(p=>p.v)),fx=lin(0,Math.log10(xmax*1.15),l2,r2),fyy=lin(0,Math.log10(ymax*1.2),b2,t2);
-  [1,3,10,30,100].filter(v=>v<=ymax*1.2).forEach(v=>{s("line",{x1:l2,x2:r2,y1:fyy(Math.log10(v)),y2:fyy(Math.log10(v)),stroke:"var(--line)"},f.svg);s("text",{x:l2-6,y:fyy(Math.log10(v))+4,"text-anchor":"end",text:v},f.svg)});
-  [1,3,10,30,100,300].filter(v=>v<=xmax*1.15).forEach(v=>s("text",{x:fx(Math.log10(v)),y:H2-8,"text-anchor":"middle",text:v},f.svg));
-  const line=(pts,col,op,who)=>{s("polyline",{points:pts.map(p=>`${fx(Math.log10(p.cum))},${fyy(Math.log10(p.v))}`).join(" "),fill:"none",stroke:col,"stroke-width":2,opacity:op},f.svg);pts.forEach(p=>{const g=s("g",{},f.svg),cx=fx(Math.log10(p.cum)),cy=fyy(Math.log10(p.v));s("circle",{cx,cy,r:4,fill:col,opacity:op,stroke:"var(--bg)","stroke-width":2},g);s("circle",{cx,cy,r:12,fill:"transparent"},g);hover(g,`${who} ${p.y}: ${p.v} Flüge, insgesamt ${p.cum}`)})};
-  line(fp,"var(--s2)",1,"Falcon 9");line(fc,"var(--band)",.4,"Starship-Prognose");line(sp,"var(--s1)",1,"Starship");
-  const lt=D.assumptions.long_term,names={falcon:`Wie Falcon 9: Tempo wächst um ${Math.round((lt.falcon_growth-1)*100)} % pro Jahr`,fleet:`Flotte: heutige Fertigung (${de(D.years.production_12m)} Ships pro Jahr) wächst um ${Math.round((lt.fleet.production_growth-1)*100)} % pro Jahr, dazu Wiederverwendung und neue Startplätze mit Verzug`,target:`SpaceX-Ziel: ein- und zweimal pro Woche, mit Faktor ${String(lt.slip_multiplier).replace(".",",")} verspätet`};
+  // Starship und Falcon 9 im gleichen Lebensalter: Jahr 1 ist das Jahr des ersten Flugs
+  const H2=290,f=svgFor("c-falcon",H2),l2=38,r2=f.w-12,t2=12,b2=H2-40,thisYear=+D.as_of.slice(0,4);
+  const fyears=Object.entries(D.falcon.years).map(([y,v])=>({y:+y,v})),f0=fyears[0].y;
+  const byYear={};D.flights.forEach(x=>{const y=+x.date.slice(0,4);byYear[y]=(byYear[y]||0)+1});const s0=Math.min(...Object.keys(byYear).map(Number));
+  const fpts=fyears.map(p=>({age:p.y-f0+1,y:p.y,v:p.v}));
+  const spts=Object.keys(byYear).map(Number).filter(y=>y<thisYear).sort().map(y=>({age:y-s0+1,y,v:byYear[y]}));
+  const fc=Object.keys(m).map(Number).filter(y=>y>=thisYear).map(y=>({age:y-s0+1,y,v:m[y].p50,lo:m[y].p25,hi:m[y].p75}));
+  $("falcon-note").textContent=`Senkrecht logarithmisch. Jahr 1 ist das Jahr des ersten Flugs: Falcon 9 ${f0}, Starship ${s0}. Die Prognose zeigt Mitte und 50 %-Bereich; ${thisYear} enthält die schon geflogenen Starts.`;
+  const amax=Math.max(fpts[fpts.length-1].age,fc[fc.length-1].age),vmax=Math.max(...fpts.map(p=>p.v),...fc.map(p=>p.hi));
+  const fx=lin(.5,amax+.5,l2,r2),fyy=v=>lin(0,Math.log10(vmax*1.25),b2,t2)(Math.log10(Math.max(v,1)));
+  [1,3,10,30,100,300].filter(v=>v<=vmax*1.25).forEach(v=>{s("line",{x1:l2,x2:r2,y1:fyy(v),y2:fyy(v),stroke:"var(--line)"},f.svg);s("text",{x:l2-6,y:fyy(v)+4,"text-anchor":"end",text:v},f.svg)});
+  const every=f.w<420?3:f.w<700?2:1;
+  for(let a=1;a<=amax;a++)if(a===1||a%every===0)s("text",{x:fx(a),y:b2+17,"text-anchor":"middle",text:a},f.svg);
+  s("text",{x:(l2+r2)/2,y:H2-4,"text-anchor":"middle",text:"Jahre ab dem ersten Flug"},f.svg);
+  s("polygon",{points:[...fc.map(p=>`${fx(p.age)},${fyy(p.hi)}`),...[...fc].reverse().map(p=>`${fx(p.age)},${fyy(p.lo)}`)].join(" "),fill:"var(--band)",opacity:.2},f.svg);
+  // Jahre ohne Flug unterbrechen die Linie, statt sie auf 1 zu ziehen
+  const line=(pts,col,op,dash,who,text)=>{let seg=[];const flush=()=>{if(seg.length>1)s("polyline",{points:seg.join(" "),fill:"none",stroke:col,"stroke-width":2,opacity:op,"stroke-dasharray":dash||"none"},f.svg);seg=[]};
+    pts.forEach(p=>{if(p.v>0)seg.push(`${fx(p.age)},${fyy(p.v)}`);else flush()});flush();
+    pts.filter(p=>p.v>0).forEach(p=>{const g=s("g",{},f.svg),cx=fx(p.age),cy=fyy(p.v);s("circle",{cx,cy,r:3.5,fill:col,opacity:op,stroke:"var(--bg)","stroke-width":1.5},g);s("circle",{cx,cy,r:12,fill:"transparent"},g);hover(g,text(p))})};
+  line(fpts,"var(--s2)",1,null,"Falcon 9",p=>`Falcon 9 ${p.y} (Jahr ${p.age}): ${p.v} Flüge`);
+  if(spts.length&&fc.length)s("line",{x1:fx(spts[spts.length-1].age),y1:fyy(spts[spts.length-1].v),x2:fx(fc[0].age),y2:fyy(fc[0].v),stroke:"var(--band)","stroke-width":2,opacity:.55,"stroke-dasharray":"4 3"},f.svg);
+  line(fc,"var(--band)",.55,"4 3","Starship-Prognose",p=>`Starship ${p.y} (Jahr ${p.age}), Prognose: Mitte ${p.v} Flüge, 50 % ${p.lo}–${p.hi}`);
+  line(spts,"var(--s1)",1,null,"Starship",p=>`Starship ${p.y} (Jahr ${p.age}): ${p.v} Flüge`);
+  const lt=D.assumptions.long_term,short={falcon:"Wie Falcon 9",fleet:"Flotte",target:"SpaceX-Ziel"},names={falcon:`Wie Falcon 9: Tempo wächst um ${Math.round((lt.falcon_growth-1)*100)} % pro Jahr`,fleet:`Flotte: setzt die Prognose der nächsten Flüge fort. Neue Fahrzeuge im Takt der Cryo-Tests (heute ${de(D.years.production_12m)} Ships pro Jahr), der um ${Math.round((lt.fleet.production_growth-1)*100)} % pro Jahr schneller wird; Testdauern bis zum Start werden pro Jahr ${Math.round((1-lt.fleet.pipeline_learning)*100)} % kürzer; dazu Wiederverwendung und neue Startplätze mit Verzug`,target:`SpaceX-Ziel: ein- und zweimal pro Woche, mit Faktor ${String(lt.slip_multiplier).replace(".",",")} verspätet`};
   const fl=D.years.fleet;
-  table($("t-scen"),["Szenario","Gewicht",...years],[...Object.entries(D.years.scenarios).map(([k,v])=>[names[k],Math.round(lt.scenario_weights[k]*100)+" %",...years.map(y=>v[y]?v[y].p50:"–")]),
-    ["Flotte: Anteil der Flüge mit wiederverwendetem Ship","",...years.map(y=>y in fl.reuse_share?fl.reuse_share[y]+" %":"–")]],[1,...years.map((_,i)=>i+2)]);
+  table($("t-scen"),["Szenario","Gewicht",...years],[...Object.entries(D.years.scenarios).map(([k,v])=>[short[k],Math.round(lt.scenario_weights[k]*100)+" %",...years.map(y=>v[y]?v[y].p50:"–")]),
+    ["Flotte: Anteil mit wiederverwendetem Ship","",...years.map(y=>y in fl.reuse_share?fl.reuse_share[y]+" %":"–")]],[1,...years.map((_,i)=>i+2)]);
+  $("scen-notes").replaceChildren(...Object.keys(D.years.scenarios).map(k=>el("li",{text:names[k]})));
   const monthYear=s=>`${MON[+s.slice(5,7)-1]} ${s.slice(0,4)}`;
   $("fleet-note").textContent=`Im Szenario Flotte fliegt das erste wiederverwendete Ship im Mittel ${monthYear(fl.first_ship_reuse)}. Die Startplätze folgen den Plänen von SpaceX, verlängert um den Faktor ${String(lt.slip_multiplier).replace(".",",")}: ${fl.pads.filter(p=>p.opens).map(p=>`${p.name} im Mittel ${monthYear(p.opens)}`).join(", ")}. Mehr Starts begrenzt nur die Genehmigung je Standort: ${Object.entries(lt.fleet.site_limits).map(([k,v])=>`${k} ${v}`).join(", ")} pro Jahr.`;
 }
@@ -328,7 +365,7 @@ function renderStand(){
   const lt=(D.tfr||[]).filter(t=>t.kind==="launch"&&ahead(t)),lc=(D.closures||[]).filter(c=>c.purpose==="launch"&&ahead(c));
   row("Straßensperrung für Start (Starbase)",lc.length>0,lc.length?lc[0].start_local.slice(0,10):null);
   row("Luftraumsperrung für Start (FAA-TFR)",lt.length>0,lt.length?lt[0].start.slice(0,10):null);
-  const li=el("li");li.append(el("span",{text:"Offizielles NET"}),el("span",{text:net?fmtS(net.net):"keines",class:"pill"}));list.append(li);
+  const li=el("li");li.append(el("span",{text:"NET"}),el("span",{text:net?fmtS(net.net):"keines",class:"pill"}));list.append(li);
   $("next-note").textContent=chk.length?"Die Punkte kommen automatisch aus der NextSpaceflight-Checkliste. Das Programm notiert, wann ein Punkt umspringt. Eine offene Lizenz verschiebt die Prognose nicht, siehe Abschnitt Lizenz.":"Die Checkliste war beim letzten Lauf nicht verfügbar.";
   const done=chk.filter(i=>i.confirmed).length;$("checks-summary").textContent=`Alle Punkte der Checkliste: ${done} von ${chk.length} bestätigt`;
   $("checks-all").replaceChildren(...chk.map(i=>{const x=el("li");x.append(el("span",{text:i.title}),statusPill(i.confirmed?"good":"open",i.confirmed?"bestätigt":"offen"));return x}));
@@ -481,11 +518,11 @@ function renderAccuracy(){
 function renderData(){
   table($("t-sources"),["Quelle","Letzter Lauf","Ergebnis"],D.status.map(x=>[x.url?link(x.url,x.label):x.label,statusPill(x.ok?"good":"bad",x.ok?"erreichbar":"Fehler"),x.detail]));
   const a=D.assumptions,ms=D.milestones,items=[
-    `Nächste Flüge: Jede Simulation zieht die verbleibenden Abschnitte aus glatten Kurven, die durch die Dauern früherer Fahrzeuge gelegt sind. Jüngere Flüge zählen stärker, das Gewicht halbiert sich alle ${a.recency_half_life_flights} Flüge. Sonderfälle zählen nicht: der erste Flug jeder Baureihe, B16, der nach dem Cryo-Test in der Reihe wartete, und die Pausen nach den Fehlschlägen von Flug 8 und 9. Ist seit einem Test schon Zeit vergangen, zieht die Kurve nur noch längere Dauern. Solange ein Fahrzeug nicht fertig getestet ist, zählt zur Hälfte der normale Flugabstand. Maßgeblich ist das später fertige Fahrzeug. Nach einer Generalprobe (WDR) zählt der frühere Abstand von dort bis zum Start. Daraus entsteht eine glatte Kurve. Sind beide Static Fires durch und ist das NET höchstens ${a.weights.near_lead_days} Tage entfernt, wird sie mit einer zweiten Kurve aus NET und früherem Verzug verrechnet: Die schmalere zählt mehr, das NET ${a.weights.net_weight}-fach. Termine vor dem NET werden auf den NET-Tag gesetzt.`,
+    `Nächste Flüge: Jede Simulation zieht die verbleibenden Abschnitte aus glatten Kurven, die durch die Dauern früherer Fahrzeuge gelegt sind. Jüngere Flüge zählen stärker, das Gewicht halbiert sich alle ${a.recency_half_life_flights} Flüge. Sonderfälle zählen nicht: der erste Flug jeder Baureihe, B16, der nach dem Cryo-Test in der Reihe wartete, und die Pausen nach den Fehlschlägen von Flug 8 und 9. Ist seit einem Test schon Zeit vergangen, zieht die Kurve nur noch längere Dauern. Solange ein Fahrzeug nicht fertig getestet ist, zählt auch der normale Flugabstand: ohne Static Fire zu ${Math.round(a.cadence_share[0]*100)} %, mit einem zu ${Math.round(a.cadence_share[1]*100)} %. Maßgeblich ist das später fertige Fahrzeug. Ein wiederverwendetes Fahrzeug braucht nach seinem letzten Flug eine Wartung aus einer Kurve um ${a.reuse_turnaround_days.join(", ")} Tage. Nach einer Generalprobe (WDR) zählt der frühere Abstand von dort bis zum Start. Daraus entsteht eine glatte Kurve. Ist das NET höchstens ${a.weights.near_lead_days} Tage entfernt, wird sie mit einer zweiten Kurve aus NET und früherem Verzug verrechnet; der Verzug ist eine Kurve mit einer Wahrscheinlichkeit für „pünktlich“. Die schmalere Kurve zählt mehr. Offizielle Termine (SpaceX-Startseite, FAA-Betriebsplan, Start-TFR) verdrängen alle anderen und zählen ${a.weights.official_net_weight}-fach. NETs aus anderen Quellen zählen ${a.weights.net_weight}-fach und erst, wenn beide Static Fires durch sind; liegen sie weniger als ${a.weights.net_after_sf_days} Tage nach dem letzten Static Fire, rücken sie auf diesen Abstand. Termine vor dem NET werden auf den NET-Tag gesetzt.`,
     `Startplatz: Jeder Flug nimmt den Startplatz, der zuerst frei ist, also den zuletzt genutzten oder einen neuen, sobald er fertig ist. Ein neuer Startplatz wie LC-39A zählt ab seinem Plantermin, verlängert um den Faktor ${String(a.pad.short_slip_multiplier).replace(".",",")}. Nach einem Start ist derselbe Platz mindestens ${a.pad.same_pad_floor_days} Tage belegt. Beim nächsten Flug gilt der Startplatz als frei. Das sind Annahmen, eine Wartezeit auf einen bestimmten Platz rechnet die Prognose nicht.`,
     `Spätere Flüge rechnen anders als der nächste: Maßgeblich ist der letzte Test des Ships, also Static Fire, sonst Cryo-Test. Ohne Test folgt es dem Static-Fire-Takt der Baureihe, sonst dem Cryo-Takt, jeweils unabhängig von Startverzögerungen davor. Der Takt zählt ab dem letzten Ship davor mit Static Fire. Hatte ein Ship schon den Cryo-Test, aber noch kein Static Fire, wird sein Static Fire aus dem früheren Abstand Cryo-Test bis Static Fire geschätzt. Die Zuordnung dieser Flüge schreibt nur die Seriennummern fort.`,
-    `Jahreswerte: gewichtete Mischung aus drei Wachstums-Szenarien (siehe „Flüge pro Jahr“), Risiko eines schweren Zwischenfalls anfangs ${Math.round(a.long_term.hazard_at_14*100)} % pro Flug, danach mit der Flugzahl fallend. Die Form des Rückgangs stammt aus dem Falcon-9-Verlauf. Die Pause danach lost die Rechnung nach Schwere: ${a.long_term.stand_down.map(c=>`${Math.round(c.share*100)} % ${c.days[0]} bis ${c.days[1]} Tage`).join(", ")}, mit steigender Flugzahl etwas kürzer. Das Szenario „Wie Falcon 9“ rechnet ohne dieses Risiko, weil sein Wachstum die Pausen schon enthält.`,
-    `Szenario Flotte: Jeder Flug braucht einen Booster, ein Ship und einen freien Startplatz. Bergungsquote, Lebensdauer und erste Wartungszeit sind Annahmen. Die Wartung wird wie bei Falcon 9 um den Faktor ${String(a.long_term.fleet.turnaround_learning).replace(".",",")} pro Jahr kürzer (225 Tage 2017, rund 85 Tage 2020). Echte Wiederholungsflüge ersetzen die angenommene erste Wartungszeit automatisch. Die Starttermine der neuen Startplätze stammen aus Berichten und teils eigenen Schätzungen, SpaceX hat dafür keine festen Daten genannt.`,
+    `Jahreswerte: gewichtete Mischung aus drei Wachstums-Szenarien (siehe „Flüge pro Jahr“). Das Wachstum streut als Mittelwert nur schwach, dafür schwankt jedes Jahr für sich. Risiko eines schweren Zwischenfalls anfangs ${Math.round(a.long_term.hazard_at_14*100)} % pro Flug, danach mit der Flugzahl fallend. Die Form des Rückgangs stammt aus dem Falcon-9-Verlauf. Die Pause danach lost die Rechnung nach Schwere: ${a.long_term.stand_down.map(c=>`${Math.round(c.share*100)} % ${c.days[0]} bis ${c.days[1]} Tage`).join(", ")}, mit steigender Flugzahl kürzer. Lange Pausen werden mit der Flugzahl seltener (bis ${Math.round(a.long_term.long_pause_min_share*100)} %) und halten im Szenario Flotte nur den beschädigten Startplatz auf, solange es andere gibt. Das Szenario „Wie Falcon 9“ rechnet ohne dieses Risiko, weil sein Wachstum die Pausen schon enthält.`,
+    `Szenario Flotte: Es setzt die Prognose der nächsten ${D.near.length} Flüge fort. Neue Fahrzeuge kommen im Takt der Cryo-Tests (Kurve durch die letzten Abstände), der Takt wird mit der Fertigung schneller. Danach brauchen sie wie bei den nahen Flügen Cryo-Test bis Static Fire und Static Fire bis Start; diese Dauern werden pro Jahr um ${Math.round((1-a.long_term.fleet.pipeline_learning)*100)} % kürzer, höchstens auf die Hälfte. Jeder Flug braucht einen Booster, ein Ship und einen freien Startplatz. Bergungsquote, Lebensdauer und erste Wartungszeit sind Annahmen. Die Wartung wird wie bei Falcon 9 um den Faktor ${String(a.long_term.fleet.turnaround_learning).replace(".",",")} pro Jahr kürzer (225 Tage 2017, rund 85 Tage 2020). Echte Wiederholungsflüge ersetzen die angenommene erste Wartungszeit automatisch. Die Starttermine der neuen Startplätze stammen aus Berichten und teils eigenen Schätzungen, SpaceX hat dafür keine festen Daten genannt.`,
     `Die Meilenstein-Liste hat ${ms.done.length} abgeschlossene und ${ms.open.length} offene Einträge. Die Falcon- und Dragon-Daten sowie der Faktor ${String(a.long_term.slip_multiplier).replace(".",",")} stammen überwiegend aus einer Sekundärquelle und sind nicht vollständig an Primärquellen geprüft.`,
     "Automatisch aktualisieren sich Testereignisse, Flüge, Fahrzeugzuordnung, Checkliste mit Lizenzstatus, FAA-Mitteilungen, Zieldaten und Fahrzeuggeschichte. Der NASASpaceflight-Feed liefert nur Überschriften, weil die Texterkennung dort zu viele Fehler machte. Von Hand bleiben nur die Einschätzung früherer Lizenz-Wartezeiten, die SpaceX-Meilensteine und einzelne Artemis-Ziele. Der Startplatz künftiger Flüge steht ebenfalls in einer Datei.",
     "Änderbar in data/manual/: Annahmen, Lizenzen, Produktionsschritte, Meilensteine und Artemis.",`Wiedervorlage: nach Flug ${a.review_after_flight} werden Modell und Annahmen geprüft und eventuell feinjustiert.`];

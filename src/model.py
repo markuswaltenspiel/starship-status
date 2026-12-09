@@ -66,6 +66,7 @@ class Data:
         self._merge_new_flights()
         self.all_flights = list(self.flights)
         self.net = self._net_history()
+        self.official_net = self._official_net()
 
     @staticmethod
     def _cache(name, default):
@@ -164,6 +165,38 @@ class Data:
                 r = json.loads(line)
                 if r.get("precision") == "day" and r.get("flight"):
                     rows.append(r)
+        rows.sort(key=lambda r: r["seen"])
+        return rows
+
+    def _official_net(self):
+        """Offizielle Termine: SpaceX-Startseite, FAA-Betriebsplan (PLANNED LAUNCH) und Start-TFR nach 91.143.
+
+        Sie kommen erst kurz vor dem Start und gelten deshalb mehr als NETs aus anderen Quellen. Eine TFR nennt keinen
+        Flug; sie gehört zum nächsten noch nicht geflogenen Flug am Tag der Meldung."""
+        rows = []
+        logs = ROOT / "data" / "log"
+
+        def read(name):
+            path = logs / f"{name}.jsonl"
+            return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+
+        for r in read("spacex_targets"):
+            for v in r["value"]:
+                day = v.get("date") or (v.get("window_open") or "")[:10]
+                if v.get("flight") and day:
+                    rows.append({"flight": v["flight"], "seen": r["seen"][:10], "net": day, "source": "SpaceX"})
+        for r in read("ops_plan"):
+            for v in r["value"]:
+                starts = [w["start"] for w in v.get("windows", []) if w.get("label") == "primary" and w.get("start")]
+                if v.get("kind") == "launch" and v.get("flight") and starts:
+                    rows.append({"flight": v["flight"], "seen": r["seen"][:10], "net": starts[0][:10], "source": "FAA-Betriebsplan"})
+        by_seen = {}
+        for r in read("closures"):
+            if r.get("source") == "FAA TFR" and r.get("kind") == "launch" and r.get("rule") == "91.143" and r["start"][:10] >= r["seen"][:10]:
+                by_seen.setdefault(r["seen"][:10], []).append(r["start"][:10])
+        for seen, starts in by_seen.items():
+            flown = [f["n"] for f in self.flights if f["date"] < seen]
+            rows.append({"flight": max(flown, default=0) + 1, "seen": seen, "net": min(starts), "source": "Start-TFR"})
         rows.sort(key=lambda r: r["seen"])
         return rows
 
@@ -316,11 +349,6 @@ def weighted_pool(rows, field, cfg, before=None, ignore=()):
     return pool
 
 
-def draw(rng, pool, jitter=0.18):
-    values, weights = zip(*pool)
-    return rng.choices(values, weights)[0] * math.exp(rng.gauss(0, jitter))
-
-
 def fit_curve(pool, jitter=0.18):
     """Glatte Kurve (log-normal) durch frühere Dauern, jüngere zählen stärker.
 
@@ -358,26 +386,90 @@ def net_as_of(data, n, as_of):
     return rows[-1] if rows else None
 
 
-def net_slip_pool(data, before, lead):
-    """Wie weit lagen frühere Starts hinter dem NET, das bei ähnlichem Vorlauf galt?
+def official_net_as_of(data, n, as_of):
+    """Letzter offizieller Termin (SpaceX, FAA-Betriebsplan, Start-TFR), solange er nicht verstrichen ist."""
+    rows = [r for r in data.official_net if r["flight"] == n and d(r["seen"]) <= as_of and d(r["net"]) >= as_of]
+    return rows[-1] if rows else None
 
-    Gleitendes Fenster statt fester Töpfe, sonst springt die Prognose beim Überschreiten einer Grenze.
+
+def net_min_after_sf(data, n, table):
+    """Mindestabstand eines NET zum letzten Static Fire, damit es in die Rechnung eingeht.
+
+    Fest eingestellt oder das bisher kürzeste Static Fire bis Start minus ein paar Tage Spielraum."""
+    w = data.cfg["weights"]
+    if w.get("net_after_sf_days") is not None:
+        return w["net_after_sf_days"]
+    values = [r["last_sf_launch"] for r in table if r["n"] < n and r["last_sf_launch"] is not None and r["n"] not in IGNORE_SF_LAUNCH + FIRST_OF_VERSION]
+    return min(values) - w["net_after_sf_margin"] if values else 10
+
+
+def credible_net_day(data, n, row, min_gap, as_of):
+    """Termin, mit dem ein NET aus den übrigen Quellen in die Rechnung eingeht, sonst None.
+
+    Es zählt erst, wenn beide Static Fires durch sind. Liegt es zu knapp danach, ist es überholt: Es zeigt dann nur noch,
+    dass SpaceX bald starten will, und rückt auf letztes Static Fire plus Mindestabstand (oder wird verworfen)."""
+    booster, ship, _ = data.assignment(n)
+    sfs = [data.final_sf(ship, n, as_of), data.final_sf(booster, n, as_of)]
+    if not all(sfs):
+        return None
+    earliest = max(sfs) + timedelta(days=min_gap)
+    net = d(row["net"])
+    if net >= earliest:
+        return net
+    return earliest if data.cfg["weights"]["net_early_mode"] == "shift" else None
+
+
+def forecast_net(data, n, as_of, table):
+    """NET für die Rechnung und ob es offiziell ist. Offizielle Termine verdrängen alle anderen."""
+    official = official_net_as_of(data, n, as_of)
+    if official:
+        return official, True
+    net = net_as_of(data, n, as_of)
+    day = credible_net_day(data, n, net, net_min_after_sf(data, n, table), as_of) if net else None
+    return ({**net, "net": str(day)} if day else None), False
+
+
+def net_slip_pool(data, before, lead, table=None):
+    """Wie weit lagen frühere Starts hinter einem NET mit ähnlichem Vorlauf?
+
+    Gleitendes Fenster statt fester Töpfe, sonst springt die Prognose beim Überschreiten einer Grenze. NETs aus den
+    übrigen Quellen gehen so ein, wie die Regeln oben sie am Vortag des Starts behandelt hätten; offizielle unverändert.
     """
     cfg = data.cfg["weights"]
+    table = table if table is not None else durations(data)
     rows, seen = [], set()
-    for r in sorted(data.net, key=lambda r: abs((d(r["net"]) - d(r["seen"])).days - lead)):
+    candidates = []
+    for r in data.net:
         f = data.flight(r["flight"])
         if not f or f["n"] >= before:
             continue
-        this_lead = (d(r["net"]) - d(r["seen"])).days
-        slip = (d(f["date"]) - d(r["net"])).days
+        day = credible_net_day(data, f["n"], r, net_min_after_sf(data, f["n"], table), d(f["date"]) - timedelta(days=1))
+        if day:
+            candidates.append((f, d(r["seen"]), day))
+    for r in data.official_net:
+        f = data.flight(r["flight"])
+        if f and f["n"] < before:
+            candidates.append((f, d(r["seen"]), d(r["net"])))
+    for f, seen_day, net in sorted(candidates, key=lambda x: abs((x[2] - x[1]).days - lead)):
+        this_lead = (net - seen_day).days
+        slip = (d(f["date"]) - net).days
         # Dasselbe NET zählt nur einmal, auch wenn es mehrere Quellen oder mehrere Tage lang gemeldet haben
-        if this_lead >= 0 and slip >= -1 and (f["n"], r["net"]) not in seen:
-            seen.add((f["n"], r["net"]))
+        if this_lead >= 0 and slip >= -1 and (f["n"], net) not in seen:
+            seen.add((f["n"], net))
             rows.append((abs(this_lead - lead), max(slip, 0), recency_weight(data.cfg, f["n"], before)))
     # Bei langen Vorläufen gibt es wenige Fälle: dann die nächstgelegenen, damit einzelne Werte nicht alles bestimmen
     keep = max(sum(1 for x in rows if x[0] <= cfg["net_window_days"]), cfg["net_window_min_values"])
     return [(slip, weight) for _, slip, weight in rows[:keep]]
+
+
+def draw_slip(rng, pool, jitter=0.1):
+    """Verzug gegenüber dem NET als Kurve: mit einer Wahrscheinlichkeit pünktlich, sonst log-normal über die Verzüge."""
+    total = sum(w for _, w in pool)
+    on_time = sum(w for v, w in pool if v <= 0) / total
+    late = [(v, w) for v, w in pool if v > 0]
+    if not late or rng.random() < on_time:
+        return 0.0
+    return draw_curve(rng, late, jitter)
 
 
 def pad_opening(data, pad, as_of, rng):
@@ -435,7 +527,7 @@ def sample_later_flight(data, n, as_of, rng, table, pad, pad_used):
         # Der Abstand gilt für den Flug: ein Zug ab dem späteren Static Fire, Booster warten sonst oft lange fertig
         result = after((max(x for x in (ship_sf, booster_sf) if x) - as_of).days, sf_pool)
     elif data.previous_flight_of(ship, n):
-        result = after(draw(rng, [(45, 1), (60, 1), (30, 1)]) + (d(data.previous_flight_of(ship, n)["date"]) - as_of).days, sf_pool)
+        result = after(reuse_ready(data, rng, d(data.previous_flight_of(ship, n)["date"]), as_of), sf_pool)
     elif data.cryo_first(ship, as_of):
         result = after((data.cryo_first(ship, as_of) - as_of).days, cryo_pool)
     else:
@@ -453,10 +545,25 @@ def sample_later_flight(data, n, as_of, rng, table, pad, pad_used):
     return max(result, floor, 1)
 
 
-def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, use_net=False):
+def reuse_ready(data, rng, prev_flight_day, as_of):
+    """Tage ab as_of, bis ein wiederverwendetes Fahrzeug wieder bereit ist: Kurve durch die angenommenen Wartungszeiten.
+
+    Schon verstrichene Tage seit dem letzten Flug kommen nicht mehr infrage."""
+    pool = [(x, 1) for x in data.cfg["reuse_turnaround_days"]]
+    elapsed = (as_of - prev_flight_day).days
+    return max(1.0, draw_curve(rng, pool, minimum=elapsed + 1) - elapsed)
+
+
+def cadence_share(data, n, as_of, booster, ship):
+    """Anteil des Flugabstands: mit jedem fertigen Static Fire sagt der Fahrzeugstand mehr."""
+    done = sum(bool(data.final_sf(v, n, as_of)) for v in (booster, ship))
+    return data.cfg["cadence_share"][done] if done < 2 else 0.0
+
+
+def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, net=None, slip_pool=None):
     """Ein simulierter Starttermin als Tage ab as_of (ohne schweren Zwischenfall).
 
-    Standardmäßig aus dem Fahrzeugstand, mit use_net aus dem NET plus früherem Verzug.
+    Standardmäßig aus dem Fahrzeugstand, mit net aus dem NET plus früherem Verzug (slip_pool).
     """
     cfg = data.cfg
     booster, ship, pad = data.assignment(n)
@@ -475,7 +582,7 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, u
         cryo = data.cryo_first(vehicle, as_of)
         prev_use = data.previous_flight_of(vehicle, n)
         if prev_use and not sf:
-            return max(1.0, draw(rng, [(45, 1), (60, 1), (30, 1)]) + (d(prev_use["date"]) - as_of).days)
+            return reuse_ready(data, rng, d(prev_use["date"]), as_of)
         if cryo and not prev_use:
             # Nur Dauern, die länger sind als die seit dem Cryo-Test schon vergangene Zeit
             return max(1.0, draw_curve(rng, pool, minimum=(as_of - cryo).days + 1) + (cryo - as_of).days)
@@ -494,11 +601,10 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, u
     else:
         pipeline = after(max(ready(ship, ship_c), ready(booster, boost_c)), sfl)
 
-    # Solange ein Fahrzeug nicht fertig getestet ist, sagt der Flugabstand ähnlich viel wie die Pipeline
-    both_done = data.final_sf(ship, n, as_of) and data.final_sf(booster, n, as_of)
+    # Solange ein Fahrzeug nicht fertig getestet ist, sagt auch der Flugabstand etwas; mit jedem Static Fire weniger
     this_flight = next((f for f in data.all_flights if f["n"] == n), None)
     same_version = not last or (this_flight["version"] if this_flight else data.version_of(ship)) == last[-1]["version"]
-    if not wdr_pool and not both_done and same_version and gap_pool and rng.random() < cfg["cadence_share"]:
+    if not wdr_pool and same_version and gap_pool and rng.random() < cadence_share(data, n, as_of, booster, ship):
         start = prev_sample if prev_sample is not None else prior
         pipeline = start + draw_curve(rng, gap_pool, 0.2, minimum=1 - start)
 
@@ -515,12 +621,9 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, u
     pipeline = max(pipeline, floor)
 
     result = pipeline
-    net = net_as_of(data, n, as_of) if use_net else None
-    if net:
+    if net and slip_pool:
         lead = (d(net["net"]) - as_of).days
-        pool = net_slip_pool(data, n, lead)
-        if pool:
-            result = max(lead + draw(rng, pool, 0.1), floor if floor > 1 else 1)
+        result = max(lead + draw_slip(rng, slip_pool), floor if floor > 1 else 1)
     if prev_sample is not None:
         result = max(result, prev_sample + 1)
     return max(result, 1.0)
@@ -587,16 +690,20 @@ def forecast_near(data, as_of, count=4, sims=None, seed=1):
     columns, prevs = [], [None] * sims
     for i, n in enumerate(numbers):
         booster, ship, pad = data.assignment(n)
-        net = net_as_of(data, n, as_of)
+        # Frühester Termin: offizieller Termin, sonst das neueste NET aus jeder Quelle
+        net = official_net_as_of(data, n, as_of) or net_as_of(data, n, as_of)
         lead = (d(net["net"]) - as_of).days if net else None
         pads = [pad] * sims
         if i == 0:
-            # Nächster Flug: Stand-Kurve, kurz vor dem Start mit dem NET verrechnet
+            # Nächster Flug: Stand-Kurve, kurz vor dem Start mit einem glaubwürdigen NET verrechnet
             stand = [sample_flight(data, n, as_of, rng, table, p, gap_pool) for p in prevs]
             mu, sigma = log_curve(stand)
-            if lead is not None and 0 <= lead <= weights["near_lead_days"] and data.final_sf(ship, n, as_of) and data.final_sf(booster, n, as_of) and net_slip_pool(data, n, lead):
-                net_mu, net_sigma = log_curve([sample_flight(data, n, as_of, rng, table, p, gap_pool, use_net=True) for p in prevs])
-                a, b = 1 / sigma ** 2, weights["net_weight"] / net_sigma ** 2
+            used, official = forecast_net(data, n, as_of, table)
+            used_lead = (d(used["net"]) - as_of).days if used else None
+            slip_pool = net_slip_pool(data, n, used_lead, table) if used else None
+            if used and 0 <= used_lead <= weights["near_lead_days"] and slip_pool:
+                net_mu, net_sigma = log_curve([sample_flight(data, n, as_of, rng, table, p, gap_pool, net=used, slip_pool=slip_pool) for p in prevs])
+                a, b = 1 / sigma ** 2, weights["official_net_weight" if official else "net_weight"] / net_sigma ** 2
                 mu, sigma = (a * mu + b * net_mu) / (a + b), (a * sigma + b * net_sigma) / (a + b)
             curve = lambda z, mu=mu, sigma=sigma: math.exp(mu + sigma * z)
         else:
@@ -632,17 +739,23 @@ def forecast_near(data, as_of, count=4, sims=None, seed=1):
     return out, all_runs, numbers
 
 
+def production_pool(data, as_of, prefix="S"):
+    """Abstände zwischen den ersten Cryo-Tests neuer Fahrzeuge der aktuellen Baureihe, jüngere zählen stärker."""
+    named = [v for v in data.vehicles if re.fullmatch(rf"{prefix}\d+", v) and data.cryo_first(v, as_of)]
+    latest = max(named, key=lambda v: data.cryo_first(v, as_of), default=None)
+    if not latest:
+        return [(60, 1)]
+    version = line_version(data, latest)
+    firsts = sorted(data.cryo_first(v, as_of) for v in named if line_version(data, v) == version)
+    steps = [(b - a).days for a, b in zip(firsts, firsts[1:]) if b > a][-6:]
+    half = data.cfg["recency_half_life_flights"]
+    return [(x, 0.5 ** ((len(steps) - 1 - i) / half)) for i, x in enumerate(steps)] or [(60, 1)]
+
+
 def production_rate(data, as_of, prefix="S"):
-    """Getestete Fahrzeuge pro Jahr, hochgerechnet aus den letzten neun Monaten (erster Cryo-Test)."""
-    window = 270
-    start = as_of - timedelta(days=window)
-    firsts = []
-    for name in data.vehicles:
-        if re.fullmatch(rf"{prefix}\d+", name):
-            c = data.cryo_first(name, as_of)
-            if c and c >= start:
-                firsts.append(c)
-    return round(len(firsts) * 365 / window, 1)
+    """Neue Fahrzeuge pro Jahr: Mitte der Kurve durch die Abstände zwischen den ersten Cryo-Tests."""
+    mu, _ = fit_curve(production_pool(data, as_of, prefix), 0)
+    return round(365 / math.exp(mu), 1)
 
 
 def target_rate_fn(cfg, multiplier, start):
@@ -677,88 +790,161 @@ def reflights(data, stage, as_of):
     return out
 
 
-def sample_fleet(data, as_of, rng, produced):
+def growth_path(mean, year_sigma, rng):
+    """Wachstumsfaktor ab heute: ein schwach streuendes mittleres Wachstum, darum schwankt jedes Jahr für sich.
+
+    Die Schwankung eines Jahres trägt sich nicht ins nächste fort, sonst würde ein einzelnes schwaches Jahr bis 2032
+    alles nach unten ziehen."""
+    noise = {}
+
+    def factor(days):
+        year = int(max(days, 0) // 365)
+        if year not in noise:
+            noise[year] = math.exp(rng.gauss(0, year_sigma))
+        return mean ** (max(days, 0) / 365) * noise[year]
+    return factor
+
+
+def sample_fleet(data, as_of, rng, near_vehicles):
     """Zieht die unsicheren Werte des Flottenmodells einmal je Simulation."""
     lt = data.cfg["long_term"]
     fc = lt["fleet"]
+    table = durations(data)
+    before = data.next_flight_number()
+    modern = tuple(range(1, 7)) + FIRST_OF_VERSION
     offset = lambda day: (day - as_of).days
     stretched = lambda announced, target, sigma: offset(d(announced)) + (d(target) - d(announced)).days * lt["slip_multiplier"] * math.exp(rng.gauss(0, sigma))
+    sf_launch = weighted_pool(table, "last_sf_launch", data.cfg, before, IGNORE_SF_LAUNCH + FIRST_OF_VERSION) or [(20, 1)]
     stages = {}
     for stage, c in fc["stages"].items():
+        prefix = "S" if stage == "ship" else "B"
         history = reflights(data, stage, as_of)
         v3 = [r for r in history if r["version"] == "V3"]
         # Echte Flüge ersetzen die Annahmen; der erste Reflug der Baureihe V3 setzt den Startpunkt
         start = offset(v3[0]["date"]) if v3 else max(0.0, stretched(c["reuse_announced"], c["reuse_target"], c["reuse_sigma"]))
         first = statistics.median(r["days"] for r in history[-3:]) if history else c["first_turnaround_days"]
+        # Fertigung: weiter im Takt der Cryo-Tests ab dem letzten getesteten Fahrzeug
+        tested = [(int(v[1:]), data.cryo_first(v, as_of)) for v in data.vehicles if re.fullmatch(rf"{prefix}\d+", v) and data.cryo_first(v, as_of)]
+        last_number, last_cryo = max(tested, key=lambda x: x[1]) if tested else (0, as_of)
+        used = max([int(v[1:]) for v in near_vehicles[stage]] + [last_number])
+        waiting = sorted(offset(c2) for k, c2 in tested if k > used)
+        cryo_sf = weighted_pool(table, f"{stage}_cryo_sf", data.cfg, before, modern + (IGNORE_BOOSTER_CRYO_SF if stage == "booster" else ())) or [(50, 1)]
         stages[stage] = {"start": start, "first_turnaround": first * math.exp(rng.gauss(0, .3)), "min_turnaround": c["min_turnaround_days"],
-                         "recovery": min(.97, c["recovery_max"] * math.exp(rng.gauss(0, .08))), "life": max(2, round(c["service_life_flights"] * math.exp(rng.gauss(0, .35))))}
+                         "recovery": min(.97, c["recovery_max"] * math.exp(rng.gauss(0, .08))), "life": max(2, round(c["service_life_flights"] * math.exp(rng.gauss(0, .35)))),
+                         "cadence": fit_curve(production_pool(data, as_of, prefix), fc["cadence_jitter"]), "last_cryo": offset(last_cryo),
+                         "skip": used - last_number, "waiting": waiting, "cryo_sf": fit_curve(cryo_sf)}
     slip = math.exp(rng.gauss(0, fc["pad_slip_sigma"]))
     pads = []
     for p in fc["pads"]:
         opens = None if p.get("active") else offset(d(p["announced"])) + (d(p["target"]) - d(p["announced"])).days * lt["slip_multiplier"] * slip
         pads.append({"name": p["name"], "site": p["site"], "opens": None if opens is None else max(0.0, opens)})
-    growth = fc["production_growth"] * math.exp(rng.gauss(0, fc["production_growth_sigma"]))
-    return {"stages": stages, "pads": pads, "growth": growth, "learning": fc["turnaround_learning"] * math.exp(rng.gauss(0, .08)), "produced": produced}
+    growth = growth_path(fc["production_growth"] * math.exp(rng.gauss(0, fc["production_growth_sigma"])), lt["year_sigma"], rng)
+    learning = min(1.0, fc["pipeline_learning"] * math.exp(rng.gauss(0, fc["pipeline_learning_sigma"])))
+    return {"stages": stages, "pads": pads, "growth": growth, "learning": fc["turnaround_learning"] * math.exp(rng.gauss(0, .08)),
+            "pipeline_learning": learning, "sf_launch": fit_curve(sf_launch)}
 
 
 class Fleet:
-    """Jeder Flug braucht einen Booster, ein Ship und einen freien Startplatz."""
+    """Jeder Flug braucht einen Booster, ein Ship und einen freien Startplatz.
 
-    def __init__(self, data, params, first_day, rng):
+    Neue Fahrzeuge kommen im Takt der Cryo-Tests, der mit der Fertigung schneller wird, und brauchen danach wie bei
+    den nahen Flügen Cryo-Test bis Static Fire und Static Fire bis Start. Diese Dauern werden jedes Jahr etwas kürzer."""
+
+    def __init__(self, data, params, rng):
         self.params, self.rng = params, rng
         self.fc = data.cfg["long_term"]["fleet"]
         self.base_gap = data.cfg["pad"]["same_pad_floor_days"]
         self.stock = {"ship": [], "booster": []}
-        self.next_build = {"ship": first_day, "booster": first_day}
+        self.blocked, self.next_build, self.skip = {}, {}, {}
+        for stage, c in params["stages"].items():
+            # Schon getestete Fahrzeuge, die keiner der nahen Flüge braucht, stehen als Erste bereit
+            for cryo in c["waiting"]:
+                heapq.heappush(self.stock[stage], (cryo + self._latency(stage, cryo), 0))
+            self.skip[stage] = c["skip"]
+            self.next_build[stage] = c["last_cryo"] + self._interval(stage, c["last_cryo"])
+
+    def _interval(self, stage, day):
+        mu, sigma = self.params["stages"][stage]["cadence"]
+        return math.exp(mu + sigma * self.rng.gauss(0, 1)) / self.params["growth"](day)
+
+    def _latency(self, stage, cryo):
+        """Cryo-Test bis Static Fire und Static Fire bis Start, mit den Jahren kürzer."""
+        shrink = max(self.fc["pipeline_floor"], self.params["pipeline_learning"] ** (max(cryo, 0) / 365))
+        days = 0.0
+        for mu, sigma in (self.params["stages"][stage]["cryo_sf"], self.params["sf_launch"]):
+            days += math.exp(mu + sigma * self.rng.gauss(0, 1))
+        return days * shrink
 
     def _build(self, stage, until):
-        p = self.params
         while self.next_build[stage] <= until or not self.stock[stage]:
-            when = self.next_build[stage]
-            heapq.heappush(self.stock[stage], (when, 0))
-            self.next_build[stage] += 365 / max(p["produced"][stage] * p["growth"] ** (when / 365), .5)
+            cryo = self.next_build[stage]
+            if self.skip[stage] > 0:
+                self.skip[stage] -= 1  # Fahrzeug gehört zu einem der nahen Flüge
+            else:
+                heapq.heappush(self.stock[stage], (cryo + self._latency(stage, cryo), 0))
+            self.next_build[stage] += self._interval(stage, cryo)
+
+    def block(self, day, days):
+        """Ein beschädigter Startplatz steht still, die anderen fliegen weiter."""
+        open_pads = [i for i, p in enumerate(self.params["pads"]) if (p["opens"] is None or p["opens"] <= day) and self.blocked.get(i, -1) < day]
+        if open_pads:
+            pad = self.rng.choice(open_pads)
+            self.blocked[pad] = day + days
+        return len(open_pads) <= 1
 
     def pad_gap(self, day):
-        """Tage zwischen zwei Starts bei den Startplätzen, die an diesem Tag fertig sind."""
+        """Tage zwischen zwei Starts bei den Startplätzen, die an diesem Tag fertig und nicht gesperrt sind."""
         gap = self.base_gap * self.fc["pad_learning"] ** (max(day, 0) / 365)
         by_site = {}
-        for pad in self.params["pads"]:
-            if pad["opens"] is None or pad["opens"] <= day:
+        for i, pad in enumerate(self.params["pads"]):
+            if (pad["opens"] is None or pad["opens"] <= day) and self.blocked.get(i, -1) < day:
                 by_site[pad["site"]] = by_site.get(pad["site"], 0) + 1
+        if not by_site:
+            return min(self.blocked.values()) - day + gap
         return 365 / sum(min(self.fc["site_limits"][site], count * 365 / gap) for site, count in by_site.items())
 
+    def land(self, stage, start, flown):
+        """Geborgene Stufen gehen in die Wartung und stehen danach wieder bereit."""
+        c = self.params["stages"][stage]
+        if start >= c["start"]:
+            years = (start - c["start"]) / 365
+            recovery = c["recovery"] * (1 - math.exp(-years / self.fc["recovery_ramp_years"]))
+            if flown + 1 < c["life"] and self.rng.random() < recovery:
+                service = max(c["min_turnaround"], c["first_turnaround"] * self.params["learning"] ** years)
+                heapq.heappush(self.stock[stage], (start + service * self.rng.lognormvariate(0, self.fc["turnaround_sigma"]), flown + 1))
+
     def launch(self, earliest):
-        """Startet am frühesten möglichen Tag und schickt geborgene Stufen in die Wartung."""
+        """Startet am frühesten möglichen Tag."""
         for stage in self.stock:
             self._build(stage, earliest)
         ready = {stage: self.stock[stage][0][0] for stage in self.stock}
         start = max(earliest, *ready.values())
         reused = {}
-        for stage, c in self.params["stages"].items():
+        for stage in self.params["stages"]:
             _, flown = heapq.heappop(self.stock[stage])
             reused[stage] = flown > 0
-            if start >= c["start"]:
-                years = (start - c["start"]) / 365
-                recovery = c["recovery"] * (1 - math.exp(-years / self.fc["recovery_ramp_years"]))
-                if flown + 1 < c["life"] and self.rng.random() < recovery:
-                    service = max(c["min_turnaround"], c["first_turnaround"] * self.params["learning"] ** years)
-                    heapq.heappush(self.stock[stage], (start + service * self.rng.lognormvariate(0, self.fc["turnaround_sigma"]), flown + 1))
+            self.land(stage, start, flown)
         return start, reused
 
 
-def stand_down(classes, rng):
-    """Pause nach einem Zwischenfall: Schwere nach Anteil losen, Tage gleichverteilt im Bereich der Klasse."""
-    c = rng.choices(classes, [x["share"] for x in classes])[0]
-    return rng.uniform(*c["days"])
+def stand_down(classes, rng, n, lt):
+    """Pause nach einem Zwischenfall: Schwere nach Anteil losen, Tage gleichverteilt im Bereich der Klasse.
+
+    Lange Pausen (Startplatz beschädigt) werden mit der Flugzahl seltener, wie bei Falcon 9; ihr Anteil geht an die übrigen Klassen."""
+    long_share = [max(lt["long_pause_min_share"], c["share"] * (n / 14) ** lt["long_pause_exponent"]) if c.get("pad_damage") else None for c in classes]
+    rest = sum(c["share"] for c, s in zip(classes, long_share) if s is None)
+    free = 1 - sum(s for s in long_share if s is not None)
+    shares = [s if s is not None else c["share"] / rest * free for c, s in zip(classes, long_share)]
+    c = rng.choices(classes, shares)[0]
+    return rng.uniform(*c["days"]), bool(c.get("pad_damage"))
 
 
-def forecast_years(data, as_of, runs, last_year=2032, seed=2):
-    """Flüge je Jahr, mit Pausen nach Zwischenfällen."""
+def forecast_years(data, as_of, runs, last_year=2032, seed=2, numbers=None):
+    """Flüge je Jahr, mit Pausen nach Zwischenfällen. Die nahen Flüge kommen unverändert aus der Prognose."""
     lt = data.cfg["long_term"]
     rng = random.Random(seed)
     current = 365 / statistics.median([g["gap"] for g in gaps(data) if g["version"] == "V3" and not g["transition"]] or [65])
     produced = max(production_rate(data, as_of), 3)
-    produced_stages = {"ship": produced, "booster": max(production_rate(data, as_of, "B"), 3)}
     fleet_flights = {y: {"flights": 0, "reused_ship": 0} for y in range(as_of.year, last_year + 1)}
     fleet_samples = []
     years = list(range(as_of.year, last_year + 1))
@@ -768,13 +954,15 @@ def forecast_years(data, as_of, runs, last_year=2032, seed=2):
     flown_before = {f["n"] for f in data.flights if d(f["date"]) <= as_of}
     done_year = {y: sum(1 for f in data.flights if d(f["date"]).year == y and d(f["date"]) <= as_of) for y in years}
     horizon = date(last_year + 4, 12, 31)
-    year_end = date(last_year, 12, 31)
+    first = max(flown_before, default=0) + 1
+    numbers = numbers or list(range(first, first + len(runs[0])))
+    near_vehicles = {"ship": [data.assignment(n)[1] for n in numbers], "booster": [data.assignment(n)[0] for n in numbers]}
     flight_days = []
     for run in runs:
         scenario = rng.choices(names, [lt["scenario_weights"][s] for s in names])[0]
         if scenario == "falcon":
-            g = lt["falcon_growth"] * math.exp(rng.gauss(0, .15))
-            rate = lambda day, g=g: current * g ** ((day - as_of).days / 365)
+            path = growth_path(lt["falcon_growth"] * math.exp(rng.gauss(0, lt["falcon_growth_sigma"])), lt["year_sigma"], rng)
+            rate = lambda day, path=path: current * path((day - as_of).days)
         elif scenario == "fleet":
             rate = None
         else:
@@ -783,10 +971,10 @@ def forecast_years(data, as_of, runs, last_year=2032, seed=2):
         hazard_factor = math.exp(rng.gauss(0, .3))
         params = None
         if scenario == "fleet":
-            params = sample_fleet(data, as_of, rng, {k: v * scale for k, v in produced_stages.items()})
+            params = sample_fleet(data, as_of, rng, near_vehicles)
             fleet_samples.append(params)
         count = dict(done_year)
-        near = run[:2]
+        near = sorted(run)
         for x in near:
             day = as_of + timedelta(days=round(x))
             if day.year in count:
@@ -794,9 +982,14 @@ def forecast_years(data, as_of, runs, last_year=2032, seed=2):
         day = as_of + timedelta(days=round(near[-1]))
         n = len(flown_before) + len(near)
         local = random.Random(rng.random())
-        days_list = sorted((as_of + timedelta(days=round(x))).toordinal() for x in near)
-        # Die beiden nahen Flüge verbrauchen die vorhandenen Fahrzeuge, danach zählt die neue Fertigung
-        fleet = Fleet(data, params, (day - as_of).days, local) if params else None
+        days_list = [(as_of + timedelta(days=round(x))).toordinal() for x in near]
+        fleet = None
+        if params:
+            # Die nahen Flüge fliegen wie prognostiziert; ihre Stufen können geborgen und wieder genutzt werden
+            fleet = Fleet(data, params, local)
+            for x in near:
+                for stage in ("ship", "booster"):
+                    fleet.land(stage, x, 0)
         while True:
             if fleet:
                 step = fleet.pad_gap((day - as_of).days) * local.lognormvariate(0, lt["fleet"]["pad_gap_sigma"])
@@ -807,7 +1000,11 @@ def forecast_years(data, as_of, runs, last_year=2032, seed=2):
             if scenario != "falcon":
                 h = min(.5, lt["hazard_at_14"] * hazard_factor * (n / 14) ** lt["hazard_exponent"])
                 if local.random() < h:
-                    step += stand_down(lt["stand_down"], local) * (n / 14) ** -0.3
+                    pause, pad_damage = stand_down(lt["stand_down"], local, n, lt)
+                    pause *= (n / 14) ** -0.3
+                    # Ein beschädigter Startplatz hält im Flotten-Szenario nur sich selbst auf, solange es andere gibt
+                    if not (fleet and pad_damage and not fleet.block((day - as_of).days, pause)):
+                        step += pause
             reused = None
             if fleet:
                 start, reused = fleet.launch((day - as_of).days + max(1, round(step)))

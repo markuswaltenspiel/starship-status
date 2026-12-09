@@ -29,17 +29,24 @@ Anlass: Flug 15 startete am 13.11.2026 um 22:47 UTC, NextSpaceflight trug bis zu
 
 **Termin von SpaceX:** Den Punkt „Confirmation from SpaceX“ hakt NextSpaceflight ab, sobald SpaceX eine Startseite mit Datum veröffentlicht (Beleglink `spacex.com/launches/starship-flight-N`).
 Das Programm liest dieselben Daten direkt aus dem CMS hinter spacex.com (`content.spacex.com/api/spacex-website/launches-page-tiles/upcoming`, Feld `override` mit Fensterbeginn und -ende in Ortszeit, dazu der Begleittext der Missionsseite)
-und schreibt jede Änderung in `data/log/spacex_targets.jsonl`. Die Prognose nutzt den SpaceX-Termin, den Betriebsplan und die Sperrungen bisher nicht.
+und schreibt jede Änderung in `data/log/spacex_targets.jsonl`. Seit Modell 1.13 gehen SpaceX-Termin, Startfenster im Betriebsplan und Start-TFR als offizielle Termine in die Prognose des nächsten Flugs ein (siehe unten); Strand- und Straßensperrungen nicht.
 Nicht automatisch: Notices to Mariners (NGA blockiert automatische Abrufe, USCG nur als PDF) und NOTAMs außerhalb der TFR-Liste, etwa für den Wiedereintritt.
 
 ## So rechnet die Prognose
 
 **Nächster Flug:** Aus dem Fahrzeugstand entsteht eine Glockenkurve für den Starttag: der letzte erreichte Schritt (WDR, sonst Static Fire, sonst früherer Testschritt oder Flugabstand) plus die früheren Abstände bis zum Start.
-Sind beide Static Fires durch und ist das NET höchstens 21 Tage entfernt, wird sie mit einer zweiten Kurve aus NET plus früherem Verzug verrechnet; die schmalere zählt mehr, das NET doppelt. Termine vor dem NET werden auf den NET-Tag gesetzt, oben steht die Mitte der Kurve.
+Solange ein Fahrzeug nicht fertig getestet ist, zählt auch der Flugabstand: ohne Static Fire zur Hälfte, mit einem zu 35 %. Ein wiederverwendetes Fahrzeug braucht nach seinem letzten Flug eine Wartung aus einer Kurve um 30, 45 und 60 Tage.
+Ist das NET höchstens 21 Tage entfernt, wird die Kurve mit einer zweiten aus NET plus früherem Verzug verrechnet; die schmalere zählt mehr. Der Verzug ist eine Kurve: mit einer Wahrscheinlichkeit pünktlich, sonst log-normal.
+Es gibt zwei Klassen von NETs. **Offizielle Termine** (SpaceX-Startseite, Startfenster im FAA-Betriebsplan, Start-TFR nach 91.143) verdrängen alle anderen und zählen 4-fach. **Alle übrigen Quellen** (Wikipedia, Wikidata, Launch Library, Medien) zählen 2-fach und erst, wenn beide Static Fires durch sind; liegt ein solches NET weniger als 10 Tage nach dem letzten Static Fire, rückt es auf diesen Abstand.
+Termine vor dem NET (offiziell, sonst dem neuesten aus jeder Quelle) werden auf den NET-Tag gesetzt, oben steht die Mitte der Kurve. Die rote Linie in den Verlaufsgrafiken zeigt weiter jedes NET.
 
 **Spätere Flüge:** Der letzte Test des Ships (Static Fire, sonst Cryo-Test) plus der frühere Abstand bis zum Start ergibt eine Kurve in Tagen. Ohne Test folgt das Ship dem Static-Fire-Takt seiner Baureihe, sonst dem Cryo-Takt, unabhängig von Startverzögerungen davor. Der Takt zählt ab dem letzten Ship davor, das ein Static Fire hatte oder für das eines geschätzt wird: Hatte ein Ship schon den Cryo-Test, aber noch kein Static Fire, bekommt es ein geschätztes Static Fire aus dem früheren Abstand Cryo-Test bis Static Fire.
 Termine vor dem NET rücken auf diesen Tag. Jeder Flug nimmt den Startplatz, der zuerst frei ist: den zuletzt genutzten (nach einem Start mindestens 10 Tage belegt) oder einen neuen wie LC-39A, sobald er fertig ist. Wechsel der Baureihe und Lizenzwartezeiten zählen hier nicht als normale Dauer.
 Wartezeiten auf die FAA-Lizenz rechnet die Prognose nicht ein, auch nicht beim nächsten Flug; für den ersten Flug von LC-39A gibt es keinen Zuschlag.
+
+**Flüge pro Jahr:** drei Szenarien, je Simulation eines nach Gewicht gelost: Flotte 60 %, wie Falcon 9 20 %, SpaceX-Ziel 20 %. Alle beginnen mit den vier nahen Flügen aus der Prognose.
+Die Flotte setzt die Prognose fort: Neue Fahrzeuge kommen im Takt der Cryo-Tests (Kurve durch die letzten Abstände der Baureihe), der mit der Fertigung um 25 % pro Jahr schneller wird, und brauchen danach Cryo-Test bis Static Fire und Static Fire bis Start aus denselben Kurven wie die nahen Flüge, jedes Jahr 15 % kürzer, höchstens auf die Hälfte. Dazu kommen Wiederverwendung (auch der Stufen der nahen Flüge), Startplätze und Pausen nach Zwischenfällen.
+Wachstum streut als Mittelwert nur schwach (Falcon 0,06, Fertigung 0,08); dafür schwankt jedes Jahr für sich (0,15), ohne dass sich ein schwaches Jahr in die folgenden fortträgt. Lange Pausen (Startplatz beschädigt) werden mit der Flugzahl seltener, bis auf 3 %, und halten in der Flotte nur den betroffenen Startplatz auf, solange ein anderer frei ist.
 
 ## Selbst ändern
 
@@ -142,6 +149,27 @@ Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländer
 
 **Verlaufsgraphen:** Jeder Log-Eintrag trägt jetzt `model_hash` (Code, Annahmen, ausgeschlossene Abstände). Stände eines anderen Modellstands werden für die Grafiken mit dem aktuellen Modell und dem damaligen Wissen neu gerechnet, damit Modelländerungen keine Knicke erzeugen. Die neu gerechneten Werte liegen in `data/cache/tracks.json` und werden nur bei einer Modelländerung neu erzeugt. Ab dem Beginn des Logs (31.10.2026) erscheinen sie wie bisher durchgezogen mit Punkt, im Hover mit dem Hinweis „mit dem heutigen Modell neu gerechnet“; gestrichelt ist nur die Zeit davor. Das Prognose-Log selbst bleibt unverändert.
 
+## Modell 1.13 (09.12.2026)
+
+Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländerungen“.
+
+**NET in zwei Klassen:** Für Flug 16 stand seit dem 05.12. ein NET 16.12. aus einer Präsentation in Wikipedia, obwohl B23 noch kein Static Fire hatte. Offizielle Termine (SpaceX, FAA-Betriebsplan, Start-TFR) kommen erst kurz vor dem Start und verdrängen jetzt alle anderen, mit Gewicht 4. NETs aus den übrigen Quellen zählen erst nach beiden Static Fires, mit Gewicht 2.
+Seit Flug 6 lagen zwischen dem letzten Static Fire und dem Start nie weniger als 14 Tage; alle 14 NETs, die knapper lagen, wurden verschoben. Ganz verwerfen ließen sie sich aber nicht: Im Rückblick-Test wurde die Prognose damit schlechter (Grenze 14 Tage: Fehler 8,6 statt 8,2 Tage, im 80 %-Bereich 62 % statt 78 %; Grenze 10: 8,4 und 66 %; „bisheriges Minimum minus 3“: 8,8 und 66 %). Ein zu frühes NET zeigt trotzdem, dass SpaceX bald starten will (Flug 13: NET 6 Tage nach dem Static Fire, 8 Tage verschoben, die Prognose damit aber fast genau). Deshalb rückt ein solches NET auf letztes Static Fire plus Grenze, statt verworfen zu werden. Getestet: Grenze 10 Tage 8,0 Tage und 75 %, 12 Tage 8,0 und 72 %, 14 Tage 8,0 und 72 %, „Minimum minus 3“ 8,2 und 69 %. Gewählt: 10 Tage. `net_early_mode` in `assumptions.json` stellt auf Verwerfen um.
+
+**Kurven statt Einzelwerte:** Auch der Verzug gegenüber dem NET (Wahrscheinlichkeit für „pünktlich“ plus Kurve) und die Wartung wiederverwendeter Fahrzeuge (Kurve um 30, 45, 60 Tage, verstrichene Zeit zählt nicht mehr) ziehen nicht mehr einzelne Werte.
+
+**Flugabstand nach Fortschritt:** Ohne Static Fire zählt er weiter zur Hälfte, mit einem Static Fire zu 35 % (getestet 50, 35, 25 und 0 %; 35 % und 25 % gleich gut, 35 % traf den 50 %-Bereich öfter).
+
+**Jahreswerte:** Fertigungstakt als Kurve über die Abstände der Cryo-Tests (heute 7,9 Ships pro Jahr statt 6,8 aus dem 9-Monats-Fenster), Flotte als Fortsetzung der nahen Prognose mit Testdauern (siehe oben), Gewichte Flotte 60 % (statt 43), Falcon 20 % (gleich), SpaceX-Ziel 20 % (statt 37). Das untere Ende 2032 lag bei 19 Flügen, weil Falcon-Wachstum und Fertigungswachstum je einmal für alle Jahre gelost wurden (Streuung 0,15 und 0,2): In 10 % der Läufe wuchs Starship sechs Jahre lang kaum. Jetzt streut das mittlere Wachstum schwach, jedes Jahr schwankt für sich. Lange Pausen werden mit der Flugzahl seltener und treffen in der Flotte nur einen Startplatz.
+
+**Wirkung** (Stand 09.12.2026, gleiche Daten):
+- Flug 16 bis 19: Mitte unverändert (05.01., 06.02., 27.03., 19.05.2027), Bereiche fast gleich.
+- Flüge pro Jahr (10 % / Mitte / 90 %): 2027 6 / 8 / 16 statt 6 / 9 / 19, 2028 7 / 12 / 45 statt 5 / 13 / 50, 2030 16 / 42 / 91 statt 13 / 50 / 101, 2032 30 / 93 / 136 statt 22 / 94 / 142. Bis Ende 2032 insgesamt im Mittel 264 statt 299.
+- Rückblick-Test über alles: Fehler der Mitte 7,7 statt 8,2 Tage, Verzerrung −0,2 wie zuvor, im 80 %-Bereich 75 % statt 78 %, im 50 %-Bereich 44 % statt 50 %.
+- Szenario B23 mit Static Fire am 10.12., Stand 11.12., NET weiter 16.12.: Mitte 25.12. (bisher 23.12.); das NET rückt auf den 20.12.
+
+**Ansicht:** Die Seite hatte kein Viewport-Tag, Handys zeigten sie deshalb verkleinert in rund 980 px Breite. Jetzt mit Viewport-Tag; auf dem Handy Flugkarten und Verlaufsgrafiken zu zweit, Flüge pro Jahr untereinander, Szenarien mit kurzen Namen. Der Vergleich mit Falcon 9 zeigt Flüge pro Jahr über den Jahren ab dem ersten Flug. „Offizielles NET“ heißt auf der Seite jetzt nur „NET“, weil „offiziell“ für SpaceX, FAA und TFR steht.
+
 ## Zur Wiedervorlage
 
 **Nach den nächsten zwei Starts (Flug 15 und 16, voraussichtlich Februar oder März 2027) prüfen:**
@@ -156,7 +184,9 @@ Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländer
 8. **Lizenz:** Seit dem 16.11.2026 rechnen alle Flüge ohne Wartezeit. Prüfen, ob eine fehlende Lizenz einen Start doch verzögert hat.
 9. **Quellen:** TFRs, FAA-Betriebsplan, SpaceX-Termin und Strand- und Straßensperrungen kommen seit dem 11.11.2026 direkt aus Primärquellen (siehe oben); Notices to Mariners nur aus der NextSpaceflight-Checkliste, das NET aus Wikipedia und Launch Library. Die Prognose nutzt Sperrungen noch nicht als Signal. Mit `data/log/closures.jsonl` prüfen, wie zuverlässig eine Start-TFR den Starttag anzeigt, und dann entscheiden, ob sie in die Prognose eingeht.
 10. **Trend bei den nahen Flügen** (vereinbart am 06.12.2026): Die Jahreswerte enthalten Wachstum, die nahen Flüge nur die stärkere Gewichtung jüngerer Flüge. Prüfen, ob die Kurven für Testdauern und Flugabstand einen geschätzten Trend bekommen (Abstände schrumpfen pro Flug um einen Faktor aus den Daten). Bei V3 gibt es dafür erst wenige Flüge. Dazu gehört eine durchgehende Kette Cryo-Takt, Cryo-Test bis Static Fire, Static Fire bis Start für spätere Flüge, damit der Wechsel der Rechenweise beim ersten Test eines Ships keinen zusätzlichen Sprung erzeugt.
-11. **Kurven und Bereiche (1.12):** Mit den Kurven liegen im Rückblick-Test 78 % statt 84 % der Starts im 80 %-Bereich. Prüfen, ob der Streuzuschlag reicht.
+11. **Kurven und Bereiche (1.12):** Mit den Kurven liegen im Rückblick-Test 78 % statt 84 % der Starts im 80 %-Bereich, mit 1.13 75 %. Prüfen, ob der Streuzuschlag reicht.
+12. **NET-Klassen (1.13):** Das Gewicht 4 für offizielle Termine ist eine Annahme ohne Vergleichsdaten (bisher nur Flug 15, pünktlich). Mit den Flügen 16 und 17 prüfen, wie genau SpaceX-Seite, Betriebsplan und Start-TFR waren. Ebenso, ob 10 Tage nach dem Static Fire als Grenze für die übrigen NETs passen.
+13. **Flotte (1.13):** Testdauern 15 % kürzer pro Jahr, Streuung der Jahre 0,15 und Rückgang der langen Pausen bis 3 % sind Annahmen. Prüfen, ob der Fertigungstakt (heute 7,9 Ships pro Jahr) hält und ob die Abstände Cryo-Test bis Static Fire wirklich kürzer werden.
 
 **Nach dem nächsten Start (Flug 16) außerdem prüfen** (vereinbart am 15.11.2026): Gibt es eine neue Tendenz beim Abstand vom letzten Static Fire bis zum Flug, und sollte die Vorhersage deshalb korrigiert werden? Wird die Zeit zwischen Cryo-Test und Flug wirklich kürzer? Bis dahin keine weiteren Änderungen am Modell.
 
