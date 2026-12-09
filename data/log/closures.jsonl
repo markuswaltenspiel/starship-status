@@ -27,3 +27,5 @@
 {"key": "road:2026-12-07T05:30:00Z:2026-12-07T10:30:00Z", "source": "Starbase", "kind": "road", "label": null, "start": "2026-12-07T05:30:00Z", "end": "2026-12-07T10:30:00Z", "seen": "2026-12-06T17:07+00:00"}
 {"key": "road:2026-12-06T21:00:00Z:2026-12-06T23:00:00Z", "source": "Starbase", "kind": "road", "label": null, "start": "2026-12-06T21:00:00Z", "end": "2026-12-06T23:00:00Z", "seen": "2026-12-06T18:45+00:00"}
 {"key": "road:2026-12-09T05:59:00Z:2026-12-09T10:00:00Z", "source": "Starbase", "kind": "road", "label": null, "start": "2026-12-09T05:59:00Z", "end": "2026-12-09T10:00:00Z", "seen": "2026-12-08T20:25+00:00"}
+{"key": "beach:2026-12-10T18:00:00Z:2026-12-11T04:00:00Z", "source": "Starbase", "kind": "beach", "label": "primary", "start": "2026-12-10T18:00:00Z", "end": "2026-12-11T04:00:00Z", "seen": "2026-12-09T00:59+00:00"}
+{"key": "beach:2026-12-11T12:00:00Z:2026-12-12T00:00:00Z", "source": "Starbase", "kind": "beach", "label": "alternate", "start": "2026-12-11T12:00:00Z", "end": "2026-12-12T00:00:00Z", "seen": "2026-12-09T00:59+00:00"}

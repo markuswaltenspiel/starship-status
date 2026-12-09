@@ -1,6 +1,21 @@
 {
-"beach": [],
-"beach_text": "",
+"beach": [
+{
+"label": "primary",
+"start_local": "2026-12-10T12:00",
+"end_local": "2026-12-10T22:00",
+"start": "2026-12-10T18:00:00Z",
+"end": "2026-12-11T04:00:00Z"
+},
+{
+"label": "alternate",
+"start_local": "2026-12-11T06:00",
+"end_local": "2026-12-11T18:00",
+"start": "2026-12-11T12:00:00Z",
+"end": "2026-12-12T00:00:00Z"
+}
+],
+"beach_text": "Primary: Dec. 10 12:00 PM to Dec. 10 10:00 PM Backup: Dec. 11 6:00 AM to Dec. 11 6:00 PM",
 "road": [
 {
 "label": null,
@@ -11,7 +26,7 @@
 }
 ],
 "road_text": "Description: Production to Pad Date: December 8 11:59 PM to December 9 4:00 AM",
-"order": "No public notices at this time.",
+"order": "Order No. 2026-27 Pursuant to Mayor's Order No. 2026-27, issued by Mayor Bobby Peden and attested by City Clerk Keila Tuttle, under authority granted by Texas Space Commission Order No. 2025-02, Ordinance No. 2026-2, and the City's Emergency Management Plan, the City of Starbase is temporarily closing Boca Chica Beach, Texas State Highway 4 (from FM 1419/Oklahoma Ave. to the beach entrance), and associated FAA hazard areas/Clear Zone to protect public health and safety during SpaceX spaceflight activities on Thursday, December 10, 2026, from 12:00 p.m. to 10:00 p.m. C.T. Primary Closure Period 12/10/26 from 12:00 PM to 10:00 PM Alternate Dates 12/11/26 from 6:00 AM to 6:00 PM",
 "previous_orders": [
 {
 "date": "2026-11-16",
