@@ -409,6 +409,9 @@ def parse_ops_plan(page):
     text = clean_html(page)
     head = re.search(r"ATCSCC ADVZY (\d+) \w+ (\d\d/\d\d/\d{4})", text)
     sec = re.search(r"PLANNED LAUNCH/REENTRY:\s*(.*?)\s*(?:FLIGHT CHECK|VIP MOVEMENT|NEXT PLANNING|$)", text, re.S)
+    if not sec and re.search(r"RAW TEXT:\s*No message\.?\s*$|NO OPERATIONS PLAN ADVISORY HAS BEEN ISSUED", text):
+        # Plan leer oder noch nicht ausgegeben (kommt beim Wechsel auf einen neuen Plan vor)
+        return {"advisory": int(head.group(1)) if head else None, "issued": head.group(2) if head else None, "items": None}
     if not head or not sec:
         raise ValueError("Betriebsplan nicht erkannt: Seitenformat geändert?")
     rows = []
@@ -436,6 +439,10 @@ def parse_ops_plan(page):
 
 def fetch_ops_plan():
     plan = parse_ops_plan(http_get(OPS_PLAN))
+    if plan["items"] is None:  # Leeres Advisory („No message.“): letzter gültiger Plan bleibt
+        old = json.loads((CACHE / "ops_plan.json").read_text()) if (CACHE / "ops_plan.json").exists() else {"advisory": None, "issued": None, "items": []}
+        now = f"Advisory {plan['advisory']} vom {plan['issued']} ohne Inhalt" if plan["advisory"] else "Noch kein Plan ausgegeben"
+        return old, f"{now}, letzter Plan (Advisory {old['advisory']} vom {old['issued']}) bleibt"
     (CACHE / "ops_plan.json").write_text(json.dumps(plan, indent=0, ensure_ascii=False))
     return plan, f"Advisory {plan['advisory']}: " + (", ".join(i["name"] for i in plan["items"]) or "keine Starship-Termine")
 

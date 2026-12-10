@@ -267,6 +267,10 @@ def model_hash():
 
 
 TRACK_CACHE = ROOT / "data" / "cache" / "tracks.json"
+# Fester Seed für alle neu gerechneten Stände: Ein Seed je Tag erzeugte ±1–2 Tage Rauschen ohne neue Daten.
+# Mit denselben Zufallszahlen bewegt sich die Linie nur, wenn sich das damalige Wissen ändert.
+TRACK_SEED = 1
+TRACK_SCHEME = f"seed{TRACK_SEED}"
 
 
 def load_track_cache(current):
@@ -275,7 +279,7 @@ def load_track_cache(current):
         cached = json.loads(TRACK_CACHE.read_text())
     except (OSError, ValueError):
         cached = {}
-    return cached.get("days", {}) if cached.get("model_hash") == current else {}
+    return cached.get("days", {}) if cached.get("model_hash") == current and cached.get("scheme") == TRACK_SCHEME else {}
 
 
 def recompute(data, day, cache):
@@ -284,28 +288,29 @@ def recompute(data, day, cache):
         as_of, past = model.d(day), data.flights
         data.flights = [x for x in past if model.d(x["date"]) <= as_of]
         try:
-            fc, _, _ = model.forecast_near(data, as_of, seed=as_of.toordinal())
+            fc, _, _ = model.forecast_near(data, as_of, seed=TRACK_SEED)
         finally:
             data.flights = past
         cache[day] = {str(x["n"]): {k: x[k] for k in ("p10", "p50", "p90", "mode")} for x in fc}
     return cache[day]
 
 
-def track_for(data, n, log, start, end, cache, current):
-    """Verlauf eines Flugs: bis zum ersten Log-Eintrag zurückgerechnet, danach die veröffentlichten Stände.
-    Stände eines anderen Modellstands werden für die Grafik mit dem heutigen Modell neu gerechnet, damit
-    Modelländerungen keinen Knick erzeugen. Das Log selbst bleibt unverändert."""
+def track_for(data, n, log, start, end, cache, today):
+    """Verlauf eines Flugs: bis zum ersten Log-Eintrag zurückgerechnet, danach je Log-Tag ein Punkt.
+    Alle früheren Tage werden für die Grafik mit dem heutigen Modell, dem damaligen Wissen und einem festen Seed
+    neu gerechnet, damit weder Modelländerungen noch Simulationsrauschen Knicke erzeugen. Nur der heutige Punkt
+    ist der veröffentlichte Stand. Das Log selbst bleibt unverändert."""
     by_day = {}
     for entry in log:
         hit = next((x for x in entry["flights"] if x["n"] == n), None)
         if hit and model.d(entry["as_of"]) <= end:
             # Mehrere Stände am selben Tag: der letzte war der sichtbare
-            by_day[entry["as_of"]] = (hit, True) if entry.get("model_hash") == current else (recompute(data, entry["as_of"], cache).get(str(n)), False)
+            by_day[entry["as_of"]] = (hit, True) if entry["as_of"] == str(today) else (recompute(data, entry["as_of"], cache).get(str(n)), False)
     # Ab dem Log durchgezogen mit Punkt, auch wenn mit dem heutigen Modell neu gerechnet; davor gestrichelt
     issued = [{"as_of": day, "p10": x["p10"], "p50": x["p50"], "p90": x["p90"], "mode": x["mode"], "issued": True, "recomputed": not real,
                "net": (model.net_as_of(data, n, model.d(day)) or {}).get("net")} for day, (x, real) in sorted(by_day.items()) if x]
     until = min(end, model.d(issued[0]["as_of"]) - timedelta(days=1)) if issued else end
-    return [{**p, "issued": False} for p in model.history_track(data, n, start, until)] + issued
+    return [{**p, "issued": False} for p in model.history_track(data, n, start, until, seed=TRACK_SEED)] + issued
 
 
 def event_shifts(data, rows, log, cache):
@@ -425,19 +430,19 @@ def main():
             continue
         launch = model.d(f["date"])
         prev = model.d(data.flight(f["n"] - 1)["date"])
-        tracks[str(f["n"])] = {"actual": f["date"], "track": track_for(data, f["n"], log, max(prev + timedelta(days=1), launch - timedelta(days=84)), launch - timedelta(days=1), cache, current_hash)}
+        tracks[str(f["n"])] = {"actual": f["date"], "track": track_for(data, f["n"], log, max(prev + timedelta(days=1), launch - timedelta(days=84)), launch - timedelta(days=1), cache, today)}
     last_flight = model.d(data.flights[-1]["date"])
     nxt = data.flights[-1]["n"] + 1
     for x in near:
         # Nur der nächste Flug wird vor dem Log zurückgerechnet, spätere Flüge zeigen nur das Log
-        open_track = track_for(data, x["n"], log, last_flight + timedelta(days=1) if x["n"] == nxt else today, today, cache, current_hash)
+        open_track = track_for(data, x["n"], log, last_flight + timedelta(days=1) if x["n"] == nxt else today, today, cache, today)
         if open_track and open_track[-1]["as_of"] != str(today):
             # Unveränderte Prognose steht nicht erneut im Log; die Linie soll trotzdem bis heute reichen
             open_track.append({**open_track[-1], "as_of": str(today)})
         tracks[str(x["n"])] = {"actual": None, "track": open_track}
     shown_events = merge_models(event_log)
     shifts = event_shifts(data, [r for r in shown_events if r["date"][:10] <= str(today)], log, cache)
-    TRACK_CACHE.write_text(json.dumps({"model_hash": current_hash, "days": cache}, sort_keys=True, indent=0))
+    TRACK_CACHE.write_text(json.dumps({"model_hash": current_hash, "scheme": TRACK_SCHEME, "days": cache}, sort_keys=True, indent=0))
 
     if status:
         append(LOG / "runs.jsonl", {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": [{"id": s["id"], "label": s["label"], "url": s["url"], "ok": s["ok"], "detail": s["detail"]} for s in status]})

@@ -1185,14 +1185,14 @@ def backtest_summary(rows):
     return out
 
 
-def history_track(data, n, start, end, step=7, sims=None):
+def history_track(data, n, start, end, step=7, sims=None, seed=None):
     """Wie hätte das Modell einen Flug im Zeitverlauf gesehen?"""
     track, as_of = [], start
     past = data.flights
     while as_of <= end:
         data.flights = [x for x in past if d(x["date"]) <= as_of]
         try:
-            fc, _, _ = forecast_near(data, as_of, count=1, sims=sims, seed=n * 10000 + as_of.toordinal() % 1000)
+            fc, _, _ = forecast_near(data, as_of, count=1, sims=sims, seed=seed if seed is not None else n * 10000 + as_of.toordinal() % 1000)
         finally:
             data.flights = past
         net = net_as_of(data, n, as_of)

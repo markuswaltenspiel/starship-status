@@ -51,6 +51,8 @@ Wachstum streut als Mittelwert nur schwach (Falcon 0,06, Fertigung 0,08); dafür
 
 **Zufall:** Der Startwert der Simulationen kommt aus dem `fingerprint` der Daten, die das Modell liest: Fahrzeuge, NETs, Flüge, Annahmen, Artemis, von der Checkliste nur Flugnummer und Fahrzeuge, von der FAA nur eine offene Untersuchung, dazu Strandsperrungen und Start-TFRs aus `data/log/closures.jsonl` (seit Modell 1.14). Bei gleichen Daten bleiben die Zahlen deshalb gleich. Bis 10.12.2026 zählten die ganze Checkliste und alle FAA-Mitteilungen mit; ein Häkchen ohne Wirkung hob so den Median 2030 von 66 auf 67, der bei diesen Daten fast genau zwischen beiden liegt.
 
+**Prognose über die Zeit:** Seit 10.12.2026 werden alle früheren Punkte der Verlaufsgraphen mit dem aktuellen Modell, dem damaligen Wissen und einem festen Startwert (`TRACK_SEED` in `src/run.py`) neu gerechnet, auch die Tage, die schon mit dem aktuellen Modellstand veröffentlicht wurden. Nur der heutige Punkt ist der veröffentlichte Stand. Vorher bekam jeder Tag einen eigenen Startwert, und die Linie wackelte ohne neue Daten um 1 bis 2 Tage (Flug 16, p90 im November: 08.02., 10.02., 08.02.). Jetzt bewegt sie sich beim nächsten Flug nur, wenn sich das damalige Wissen ändert. Bei späteren Flügen bleibt etwa ±1 Tag, weil die Wahl des Startplatzes die Zufallszahlen unterschiedlich verbraucht. Das Log selbst bleibt unverändert; die neu gerechneten Werte liegen in `data/cache/tracks.json`.
+
 ## Selbst ändern
 
 Im Normalbetrieb ist nichts zu tun. Wer eingreifen möchte, findet alles in `data/manual/`. Nach dem Hochladen rechnet die Seite von selbst neu.
