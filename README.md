@@ -66,7 +66,9 @@ Im Normalbetrieb ist nichts zu tun. Wer eingreifen möchte, findet alles in `dat
 | `milestones.json` | SpaceX-Ankündigungen und tatsächliche Termine |
 | `assumptions.json` | Annahmen des Modells; bei Änderungen `model_version` erhöhen |
 
-`data/log/forecasts.jsonl` ist das Prognose-Log. Einträge werden nur angehängt und nie geändert.
+`data/log/forecasts.jsonl` ist das Prognose-Log. Einträge werden nur angehängt und nie geändert. Es enthält die nächsten Flüge (Modus, p10 bis p90): neu, sobald sich Daten, Modellstand oder Prognose ändern, sonst alle 7 Tage. Bis 10.12.2026 stand dort auch der Median der Jahre und Artemis (Median, Wahrscheinlichkeit für das Ziel).
+
+`data/log/years.jsonl` ist das Monats-Log für alles Langfristige (seit 10.12.2026): Flüge pro Jahr und kumuliert (p10 bis p90), die Szenarien, die Flottensicht (Anteil Wiederverwendung, erster Reflug eines Ships, Startplätze, Fabriken), der aktuelle Takt, die Produktion der letzten 12 Monate und Artemis (p10, p50, p90, Wahrscheinlichkeit für das Ziel, dazu die Variante mit wenigen Tankern). Ein Eintrag beim ersten Lauf jedes Monats und bei jedem neuen Modellstand, nur angehängt. Die Seite zeigt die letzten 12 Einträge unter dem Prognose-Log.
 
 `data/log/events.jsonl` ist das Ereignis-Log (`src/events.py`): Tests, Starts, NET-Änderungen, TFRs und Sperrungen, Checkliste, FAA-Mitteilungen und Modellstände, also alles, was die Prognose bewegen kann. Jeder Lauf hängt nur neue Einträge an. Der erste Lauf trägt rückwirkend ab dem 1.8.2026 nach, diese Einträge haben `backfill: true`. TFRs und Sperrfenster gibt es erst ab dem 11.11.2026, davor nur die Sperranordnungen der Stadt Starbase. `used: false` heißt, dass der Eintrag nicht direkt in die Prognose eingeht. Die Seite zeigt das Log eingeklappt unter „Aktueller Stand“.
 

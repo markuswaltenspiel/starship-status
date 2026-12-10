@@ -416,11 +416,21 @@ def main():
     current_hash = model_hash()
     if not log or log[-1]["fingerprint"] != fingerprint or log[-1].get("model_hash") != current_hash or log[-1]["flights"] != flights_now or days_since >= 7:
         entry = {"as_of": str(today), "model_version": cfg["model_version"], "model_hash": current_hash, "fingerprint": fingerprint,
-                 "flights": flights_now,
-                 "years": {y: v["p50"] for y, v in years["per_year"].items()},
-                 "artemis": {x["id"]: {"p50": x["p50"], "p_target": x["p_target"], "target": x["target"]} for x in moon["rows"] if x.get("p50")}}
+                 "flights": flights_now}
         append(logpath, entry)
         log.append(entry)
+
+    # Jahre und Artemis bewegen sich langsam: vollständig, aber nur einmal pro Monat und bei jedem neuen Modellstand (seit 10.12.2026)
+    years_path = LOG / "years.jsonl"
+    years_log = read_log(years_path)
+    if not years_log or years_log[-1]["as_of"][:7] != str(today)[:7] or years_log[-1].get("model_hash") != current_hash:
+        entry = {"as_of": str(today), "model_version": cfg["model_version"], "model_hash": current_hash, "fingerprint": fingerprint,
+                 "years": years["per_year"], "cumulative": years["cumulative"], "scenarios": years["scenarios"], "fleet": years["fleet"],
+                 "current_rate": years["current_rate"], "production_12m": years["production_12m"],
+                 "artemis": {x["id"]: {k: x[k] for k in ("target", "p10", "p50", "p90", "p_target")} for x in moon["rows"] if x.get("p50")},
+                 "artemis_few_tankers": {k: v for k, v in moon["few_tankers"].items() if v.get("p50")}}
+        append(years_path, entry)
+        years_log.append(entry)
 
     event_log = events.record(data, log)
 
@@ -481,7 +491,7 @@ def main():
         "closures": closures, "tfr": [t for t in tfr_now if t["kind"] != "other"], "starbase_order": starbase_now.get("order"),
         "starbase_previous": starbase_now.get("previous_orders", [])[:12],
         "spacex": data._cache("spacex", []), "ops_plan": ops_now, "faa": data.faa[-8:], "open_mishap": data.open_mishap(), "news": feed[::-1], "license_cleared": data.license_cleared(nxt), "milestones": model.milestone_stats(), "falcon": model.load("falcon_years"),
-        "backtest_summary": model.backtest_summary(bt), "tracks": tracks, "log": log[-60:], "log_count": len(log), "scored": scored,
+        "backtest_summary": model.backtest_summary(bt), "tracks": tracks, "log": log[-60:], "log_count": len(log), "years_log": [{k: e[k] for k in ("as_of", "model_version", "years", "artemis")} for e in years_log[-12:]], "scored": scored,
         "assumptions": cfg, "upcoming": data.meta["upcoming"],
         "events": sorted(({**{k: r.get(k) for k in ("date", "kind", "flight", "text", "source", "used", "url", "seen", "backfill")}, "shift": shifts.get(r["key"])} for r in shown_events),
                          key=lambda r: r["date"], reverse=True),

@@ -151,7 +151,7 @@ footer{font-size:.84rem;color:var(--ink2)}
   <div class="tabs" role="group" aria-label="Flüge"><button id="tr-next" aria-pressed="true">Nächste 4 Flüge</button><button id="tr-all" aria-pressed="false">Mit früheren Flügen</button></div>
   <div class="small4" id="c-tracks"></div>
   <div class="key"><span><i style="background:var(--band);opacity:.2"></i>80 %-Bereich</span><span><i style="background:var(--band)"></i>Mitte</span><span><i style="background:var(--band);opacity:.45"></i>Wahrscheinlichster Tag</span><span><i style="background:var(--s2)"></i>NET</span><span><i style="background:var(--ink)"></i>tatsächlicher Start</span></div>
-  <details><summary>Prognose-Log</summary><p class="sub" id="log-note"></p><div class="scroll" id="t-log"></div></details>
+  <details><summary>Prognose-Log</summary><p class="sub" id="log-note"></p><div class="scroll" id="t-log"></div><p class="sub" id="years-log-note"></p><div class="scroll" id="t-years-log"></div></details>
   <details><summary>Bewertung der echten Prognosen</summary><div id="live-score" style="display:grid;gap:8px"></div></details>
   <details><summary>Rückblick-Test</summary><p class="sub">Die Prognose für die Flüge ab 7, nachgerechnet mit dem damaligen Wissen und dem heutigen Modell. Fehler in Tagen zwischen Mitte und tatsächlichem Start. NET: der zum selben Zeitpunkt bekannte Termin. Abstand: einfacher Abstand zum Vorflug. Verzerrung: positiv heißt zu spät vorhergesagt. Treffer: Anteil der Starts im 50 %- bzw. 80 %-Bereich.</p><div class="scroll" id="t-bt"></div></details>
 </section>
@@ -531,7 +531,10 @@ function renderAccuracy(){
   renderTracks();
   $("log-note").textContent="Jeder Stand bleibt im Log und wird nie überschrieben: neu, sobald sich Daten oder Prognose ändern, sonst einmal pro Woche. Die Tabelle zeigt die Mitte der letzten Einträge, die vollständige Datei liegt unter data/log/forecasts.jsonl.";
   const ns=D.near.map(f=>f.n);
-  table($("t-log"),["Stand","Modell",...ns.map(n=>`Flug ${n}`),`Flüge ${nextYear}`],[...D.log].reverse().slice(0,12).map(e=>[fmt(e.as_of),e.model_version,...ns.map(n=>{const x=e.flights.find(f=>f.n===n);return x?fmtS(x.p50):"–"}),e.years[nextYear]??"–"]));
+  table($("t-log"),["Stand","Modell",...ns.map(n=>`Flug ${n}`)],[...D.log].reverse().slice(0,12).map(e=>[fmt(e.as_of),e.model_version,...ns.map(n=>{const x=e.flights.find(f=>f.n===n);return x?fmtS(x.p50):"–"})]));
+  $("years-log-note").textContent="Jahre und Artemis stehen vollständig in einem eigenen Log: einmal pro Monat und bei jedem neuen Modellstand (data/log/years.jsonl). Bis 10.12.2026 stand der Median der Jahre bei jedem Eintrag im Prognose-Log.";
+  const ys=[nextYear,nextYear+1,nextYear+3].map(String);
+  table($("t-years-log"),["Stand","Modell",...ys.map(y=>`Flüge ${y}`),"Artemis III"],[...D.years_log].reverse().map(e=>[fmt(e.as_of),e.model_version,...ys.map(y=>{const v=e.years[y];return v?`${v.p50} (${v.p10}–${v.p90})`:"–"}),e.artemis.artemis3?fmt(e.artemis.artemis3.p50):"–"]));
   const live=$("live-score");live.replaceChildren();
   if(D.scored.length){const b=el("div",{class:"scroll"});live.append(b);table(b,["Prognose vom","Flug","Vorlauf","Fehler Mitte","Fehler wahrsch. Tag","Im 80 %-Bereich"],D.scored.slice(-20).reverse().map(x=>[fmt(x.as_of),x.n,x.lead+" T",x.error+" T",x.mode_error+" T",x.in80?"ja":"nein"]))}
   else live.append(el("p",{class:"sub",text:"Echte Prognosen werden bewertet, sobald der erste vorhergesagte Flug gestartet ist."}));
