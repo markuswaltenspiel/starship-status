@@ -145,8 +145,7 @@
   "16": {
    "booster": "B23",
    "ship": "S43",
-   "pad": "LC-39A",
-   "pad_probability": 0.6
+   "pad": "Pad 2"
   }
  },
  "lost_vehicles": [

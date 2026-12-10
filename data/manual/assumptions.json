@@ -1,5 +1,5 @@
 {
- "model_version": "1.13",
+ "model_version": "1.14",
  "simulations": 6000,
  "pad": {
   "same_pad_floor_days": 10,
@@ -84,6 +84,11 @@
  },
  "comparators": [],
  "recency_half_life_flights": 3,
+ "next_sf": {
+  "overdue_median_days": 2,
+  "closure_shares": [0.7, 0.2],
+  "basis": "Von Markus festgelegt (10.12.2026), nur für den nächsten Flug: Ist ein Fahrzeug länger als jeder frühere Abstand Cryo-Test bis Static Fire ohne Static Fire, liegt die Mitte in 2 Tagen. Fehlt nur noch der Booster, fällt sein Static Fire mit 70 % in die nächste Strandsperrung ohne Start-TFR, mit 20 % in die folgende (Ausweichtermin), sonst danach."
+ },
  "before_cryo_days": [
   14,
   40

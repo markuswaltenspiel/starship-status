@@ -5,7 +5,7 @@ import math
 import random
 import re
 import statistics
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,10 @@ class Data:
         self.all_flights = list(self.flights)
         self.net = self._net_history()
         self.official_net = self._official_net()
+        path = ROOT / "data" / "log" / "closures.jsonl"
+        rows = [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+        # Strandsperrungen und Start-TFRs: Static Fire eines Boosters fällt in eine Strandsperrung ohne Start-TFR
+        self.closures = [r for r in rows if r.get("kind") in ("beach", "launch")]
 
     @staticmethod
     def _cache(name, default):
@@ -75,6 +79,21 @@ class Data:
 
     def version_of(self, ship):
         return self.steps["versions"].get(ship, "V3")
+
+    def sf_windows(self, as_of):
+        """Strandsperrungen ohne Start-TFR, die am Stichtag bekannt sind und nicht vor ihm liegen; früheste zuerst.
+
+        Tag als Ortszeit Starbase (UTC − 6 Std.), in Tagen ab as_of."""
+        known = [r for r in self.closures if r["seen"][:10] <= str(as_of)]
+        launch = [r for r in known if r["kind"] == "launch" and r.get("start") and r.get("end")]
+        out = set()
+        for r in known:
+            if r["kind"] != "beach" or any(t["start"] < r["end"] and t["end"] > r["start"] for t in launch):
+                continue
+            day = (datetime.fromisoformat(r["start"].replace("Z", "+00:00")) - timedelta(hours=6)).date()
+            if day >= as_of:
+                out.add((day - as_of).days)
+        return sorted(out)
 
     def checklist_vehicles(self):
         """Fahrzeuge des nächsten Flugs stehen in den Punkten der Checkliste."""
@@ -360,6 +379,16 @@ def fit_curve(pool, jitter=0.18):
     return mu, math.sqrt(var + jitter ** 2)
 
 
+def curve_median(pool, minimum, jitter=0.18):
+    """Mitte der Kurve, wenn nur Werte über minimum infrage kommen (wie draw_curve)."""
+    mu, sigma = fit_curve(pool, jitter)
+    if minimum <= 1:
+        return math.exp(mu)
+    standard = statistics.NormalDist()
+    p0 = min(standard.cdf((math.log(minimum) - mu) / sigma), 0.999)
+    return max(minimum, math.exp(mu + sigma * standard.inv_cdf((p0 + 1) / 2)))
+
+
 def draw_curve(rng, pool, jitter=0.18, minimum=None):
     """Zieht eine Dauer aus der Kurve; mit minimum nur Werte darüber, weil so viel Zeit schon vergangen ist."""
     mu, sigma = fit_curve(pool, jitter)
@@ -590,10 +619,35 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, n
         if prev_use and not sf:
             return reuse_ready(data, rng, d(prev_use["date"]), as_of)
         if cryo and not prev_use:
-            # Nur Dauern, die länger sind als die seit dem Cryo-Test schon vergangene Zeit
-            return max(1.0, draw_curve(rng, pool, minimum=(as_of - cryo).days + 1) + (cryo - as_of).days)
+            return pending_sf(vehicle, cryo, pool)
         # Noch kein Cryo-Test: Stacking-Ende bis Cryo dauerte zuletzt rund zwei bis fünf Wochen
         return draw_curve(rng, pool) + rng.uniform(*cfg["before_cryo_days"])
+
+    def pending_sf(vehicle, cryo, pool):
+        """Static Fire nach dem Cryo-Test noch offen: Tage ab as_of (Regeln vom 10.12.2026, nur nächster Flug)."""
+        rules = cfg["next_sf"]
+        elapsed = (as_of - cryo).days
+
+        def by_curve():
+            # Nur Dauern, die länger sind als die seit dem Cryo-Test schon vergangene Zeit
+            remaining = draw_curve(rng, pool, minimum=elapsed + 1) - elapsed
+            if elapsed > max(v for v, _ in pool):
+                # Länger als jeder frühere Abstand: Die Kurve sagt dann jeden Tag „in etwa fünf Tagen“, und die
+                # Prognose rutscht täglich. Stattdessen Mitte in overdue_median_days Tagen, Streuung wie bisher.
+                remaining += rules["overdue_median_days"] - (curve_median(pool, elapsed + 1) - elapsed)
+            return max(1.0, remaining)
+
+        # Booster, dessen Ship schon fertig ist: Das Static Fire liegt in der nächsten Strandsperrung
+        # (Hauptfenster, dann Ausweichtermin); sonst Abbruch und weiter wie ohne Sperrung, aber erst danach
+        windows = data.sf_windows(as_of) if vehicle == booster and data.final_sf(ship, n, as_of) else []
+        if windows:
+            u, total = rng.random(), 0.0
+            for share, day in zip(rules["closure_shares"], windows):
+                total += share
+                if u < total:
+                    return float(day)
+            return max(by_curve(), windows[min(len(windows), len(rules["closure_shares"])) - 1] + 1.0)
+        return by_curve()
 
     def after(base, pool):
         """Zieht den Abstand bis zum Start; schon verstrichene Tage kommen nicht mehr infrage."""
