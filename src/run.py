@@ -389,7 +389,10 @@ def main():
         status = update_sources(probe.flights[-1]["n"] + 1, probe.flights[-1]["date"], today, "--all" in sys.argv)
     data = model.Data()
     cfg = data.cfg
-    fingerprint = hashlib.sha256((json.dumps(data.vehicles, sort_keys=True) + json.dumps(data.net, sort_keys=True) + json.dumps(data.flights, sort_keys=True) + json.dumps(cfg, sort_keys=True) + json.dumps(data.status, sort_keys=True) + json.dumps(data.faa, sort_keys=True) + (ROOT / "data" / "manual" / "artemis.json").read_text()).encode()).hexdigest()[:16]
+    # Nur was das Modell liest: von der Checkliste Flugnummer und Fahrzeuge, von der FAA die offene Untersuchung.
+    # Sonst ändert etwa ein Häkchen ohne Wirkung den Seed, und die Zahlen springen im Rauschen (09.12.2026: 2030 von 66 auf 67).
+    checklist = {"flight": data.status.get("flight"), "vehicles": data.checklist_vehicles()} if data.status else None
+    fingerprint = hashlib.sha256((json.dumps(data.vehicles, sort_keys=True) + json.dumps(data.net, sort_keys=True) + json.dumps(data.flights, sort_keys=True) + json.dumps(cfg, sort_keys=True) + json.dumps(checklist, sort_keys=True) + json.dumps(data.open_mishap(), sort_keys=True) + (ROOT / "data" / "manual" / "artemis.json").read_text()).encode()).hexdigest()[:16]
     seed = int(fingerprint[:8], 16)
 
     near, runs, numbers = model.forecast_near(data, today, seed=seed)
