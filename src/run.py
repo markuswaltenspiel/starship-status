@@ -314,7 +314,7 @@ def track_for(data, n, log, start, end, cache, today):
 
 
 def event_shifts(data, rows, log, cache):
-    """Wie sich die Mitte der Prognose am Tag eines Ereignisses verschob, für den betroffenen Flug.
+    """Wie sich die Median der Prognose am Tag eines Ereignisses verschob, für den betroffenen Flug.
     Ab dem zweiten Log-Tag aus den veröffentlichten Ständen (letzter Stand des Tages gegen den letzten davor),
     davor mit dem heutigen Modell und dem damaligen Wissen nachgerechnet. Alle Ereignisse eines Tages teilen sich die Änderung."""
     first = log[0]["as_of"] if log else "9999"
@@ -499,7 +499,7 @@ def main():
     }
     build_page(payload)
     for x in near:
-        print(f"Flug {x['n']}: wahrscheinlichster Tag {x['mode']}, Mitte {x['p50']}, 80 % {x['p10']} bis {x['p90']}")
+        print(f"Flug {x['n']}: wahrscheinlichster Tag {x['mode']}, Median {x['p50']}, 80 % {x['p10']} bis {x['p90']}")
     for sx in status:
         print(("OK    " if sx["ok"] else "FEHLER"), sx["id"], sx["detail"])
 

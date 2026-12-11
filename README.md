@@ -36,10 +36,10 @@ Nicht automatisch: Notices to Mariners (NGA blockiert automatische Abrufe, USCG 
 
 **Nächster Flug:** Aus dem Fahrzeugstand entsteht eine Glockenkurve für den Starttag: der letzte erreichte Schritt (WDR, sonst Static Fire, sonst früherer Testschritt oder Flugabstand) plus die früheren Abstände bis zum Start.
 Solange ein Fahrzeug nicht fertig getestet ist, zählt auch der Flugabstand: ohne Static Fire zur Hälfte, mit einem zu 35 %. Ein wiederverwendetes Fahrzeug braucht nach seinem letzten Flug eine Wartung aus einer Kurve um 30, 45 und 60 Tage.
-Fehlt nach dem Cryo-Test noch das Static Fire, kommt es aus der Kurve Cryo-Test bis Static Fire, mit zwei Regeln von Markus (seit Modell 1.14): Ist ein Fahrzeug schon länger ohne Static Fire als jeder frühere Abstand, liegt die Mitte in 2 Tagen (Streuung wie bisher). Fehlt nur noch der Booster, fällt sein Static Fire mit 70 % in die nächste Strandsperrung ohne Start-TFR, mit 20 % in die folgende (meist der Ausweichtermin), sonst danach. Für Ships gilt das nicht, weil ihr Static Fire in Massey ohne Strandsperrung läuft.
+Fehlt nach dem Cryo-Test noch das Static Fire, kommt es aus der Kurve Cryo-Test bis Static Fire, mit zwei Regeln von Markus (seit Modell 1.14): Ist ein Fahrzeug schon länger ohne Static Fire als jeder frühere Abstand, liegt der Median in 2 Tagen (Streuung wie bisher). Fehlt nur noch der Booster, fällt sein Static Fire mit 70 % in die nächste Strandsperrung ohne Start-TFR, mit 20 % in die folgende (meist der Ausweichtermin), sonst danach. Für Ships gilt das nicht, weil ihr Static Fire in Massey ohne Strandsperrung läuft.
 Ist das NET höchstens 21 Tage entfernt, wird die Kurve mit einer zweiten aus NET plus früherem Verzug verrechnet; die schmalere zählt mehr. Der Verzug ist eine Kurve: mit einer Wahrscheinlichkeit pünktlich, sonst log-normal.
 Es gibt zwei Klassen von NETs. **Offizielle Termine** (SpaceX-Startseite, Startfenster im FAA-Betriebsplan, Start-TFR nach 91.143) verdrängen alle anderen und zählen 4-fach. **Alle übrigen Quellen** (Wikipedia, Wikidata, Launch Library, Medien) zählen 2-fach und erst, wenn beide Static Fires durch sind; liegt ein solches NET weniger als 10 Tage nach dem letzten Static Fire, rückt es auf diesen Abstand. Seit dem Nachtrag zu Modell 1.13 zählen sie schon, wenn nur noch ein Static Fire fehlt, dann 1-fach: Jede Simulation rückt das NET auf ihr eigenes simuliertes Static Fire plus 10 Tage.
-Termine vor dem NET (offiziell, sonst dem neuesten aus jeder Quelle) werden auf den NET-Tag gesetzt, oben steht die Mitte der Kurve. Die rote Linie in den Verlaufsgrafiken zeigt weiter jedes NET.
+Termine vor dem NET (offiziell, sonst dem neuesten aus jeder Quelle) werden auf den NET-Tag gesetzt, oben steht der Median der Kurve. Die rote Linie in den Verlaufsgrafiken zeigt weiter jedes NET.
 
 **Spätere Flüge:** Der letzte Test des Ships (Static Fire, sonst Cryo-Test) plus der frühere Abstand bis zum Start ergibt eine Kurve in Tagen. Ohne Test folgt das Ship dem Static-Fire-Takt seiner Baureihe, sonst dem Cryo-Takt, unabhängig von Startverzögerungen davor. Der Takt zählt ab dem letzten Ship davor, das ein Static Fire hatte oder für das eines geschätzt wird: Hatte ein Ship schon den Cryo-Test, aber noch kein Static Fire, bekommt es ein geschätztes Static Fire aus dem früheren Abstand Cryo-Test bis Static Fire.
 Termine vor dem NET rücken auf diesen Tag. Jeder Flug nimmt den Startplatz, der zuerst frei ist: den zuletzt genutzten (nach einem Start mindestens 10 Tage belegt) oder einen neuen wie LC-39A, sobald er fertig ist. Wechsel der Baureihe und Lizenzwartezeiten zählen hier nicht als normale Dauer.
@@ -88,7 +88,7 @@ open dist/index.html
 
 | | 1.7 | 1.8 |
 |---|---|---|
-| Fehler der Mitte | 9,3 Tage | 8,5 Tage |
+| Fehler des Medians | 9,3 Tage | 8,5 Tage |
 | Fehler des Gipfels | 9,4 Tage | 6,3 Tage |
 | Treffer im 80 %-Bereich (Ziel: 80 %) | 90 % | 83 % |
 
@@ -121,7 +121,7 @@ Auf Wunsch von Markus entfernt, als Ausnahme von „bis Flug 16 keine Modelländ
 
 **Kein Zuschlag für LC-39A:** Ist Flug 16 der nächste Flug, kamen mit 60 % im Median 30 Tage für den neuen Startplatz dazu, ohne Beleg. Der Startplatz sieht derzeit rechtzeitig fertig aus. Die 60 % für LC-39A statt Pad 2 bleiben; sie wirken beim nächsten Flug nicht mehr.
 
-**Wirkung** (Stand 16.11.2026, gleiche Daten): Flug 16 Mitte vom 31.01.2027 auf den 10.01.2027, 80 %-Bereich 22.12.2026 bis 10.02.2027 statt 01.01. bis 22.03.2027. Die späteren Flüge rücken um wenige Tage nach vorn. Rückblick-Test: Fehler der Mitte über alles 8,1 statt 8,8 Tage, 84 % im 80 %-Bereich wie zuvor.
+**Wirkung** (Stand 16.11.2026, gleiche Daten): Flug 16 Median vom 31.01.2027 auf den 10.01.2027, 80 %-Bereich 22.12.2026 bis 10.02.2027 statt 01.01. bis 22.03.2027. Die späteren Flüge rücken um wenige Tage nach vorn. Rückblick-Test: Fehler des Medians über alles 8,1 statt 8,8 Tage, 84 % im 80 %-Bereich wie zuvor.
 
 **Pausen nach Zwischenfällen neu (gleicher Änderungsdurchgang, noch 1.10):** Die Jahreswerte zogen bisher eine Pause aus der Liste 147, 26, 17, 178, 135 und 16 Tage. Die Liste war nicht begründet, 147 und 26 ließen sich keinem Ereignis zuordnen. Bei Flug 15 ergab das im Median 79 Tage Pause und im Mittel 16 Tage Verzug pro Flug. Falcon 9 stand seit 2024 nach Zwischenfällen nur 3 bis 15 Tage (Starlink 9-3, Starlink 8-6, Crew-9, Starlink 12-20, Starlink 17-32), Starship nach den Fehlschlägen von Flug 7 bis 9 grob 0 bis 40 Tage über dem normalen Abstand. Monate dauerte es nur 2015 und 2016 (CRS-7 177 Tage, AMOS-6 135 Tage) und nach Flug 1. Die Pause wird jetzt nach Schwere gelost (`stand_down` in `assumptions.json`, mit Belegen): 15 % 90 bis 180 Tage (Startplatz zerstört oder Umbau nötig), 55 % 7 bis 45 Tage (Fahrzeug verloren), 30 % 3 bis 10 Tage (Panne ohne Verlust), wie bisher mit steigender Flugzahl etwas kürzer. Das Risiko pro Flug bleibt bei der Starship-Bilanz (20 % bei Flug 14, Rückgang hoch −0,6), weil Starship deutlich schwieriger ist als Falcon 9.
 Die Trennung „mit“ und „ohne schwere Zwischenfälle“ entfällt, es gibt nur noch eine Jahresprognose mit Pausen. Das Prognose-Log enthält deshalb ab dem 16.11.2026 kein Feld `years_no_incident` mehr.
@@ -134,7 +134,7 @@ Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländer
 
 **Static-Fire-Takt ab geschätzten Static Fires:** Ein späterer Flug, dessen Ship noch keinen Test hatte, folgte dem Static-Fire-Takt ab dem letzten echten Static Fire der Baureihe. Für S45 (Flug 18) hieß das: S42 am 27.10.2026 plus drei Abstände von 51 oder 67 Tagen. Dabei hatten S43 und S44 ihre Cryo-Tests schon (23.10. und 20.11.2026), waren also weiter, als der Takt annahm. Jetzt bekommt jedes Ship dazwischen, das den Cryo-Test schon hatte, aber noch kein Static Fire, ein geschätztes Static Fire: Cryo-Test plus früherer Abstand Cryo-Test bis Static Fire (V2 und V3 ohne die ersten Ships einer Baureihe, zuletzt 44 bis 63 Tage). Der Takt beginnt beim letzten dieser Ships, für S45 also bei S44 mit einem Abstand statt drei. Die Reihenfolge der Ships bleibt erhalten.
 
-**Wirkung** (Stand 25.11.2026, gleiche Daten): Flug 18 Mitte vom 14.05. auf den 04.04.2027, 80 %-Bereich 14.03. bis 29.04. statt 17.04. bis 12.06.2027. Flug 19 vom 13.07. auf den 03.06.2027. Flug 16 und 17 und die Jahreswerte ändern sich nicht, der Rückblick-Test auch nicht, weil er nur den nächsten Flug prüft.
+**Wirkung** (Stand 25.11.2026, gleiche Daten): Flug 18 Median vom 14.05. auf den 04.04.2027, 80 %-Bereich 14.03. bis 29.04. statt 17.04. bis 12.06.2027. Flug 19 vom 13.07. auf den 03.06.2027. Flug 16 und 17 und die Jahreswerte ändern sich nicht, der Rückblick-Test auch nicht, weil er nur den nächsten Flug prüft.
 
 **Zur Wiedervorlage** gehört das zu Punkt 5 unten: Hält der Takt, wenn er an einem geschätzten statt an einem echten Static Fire hängt?
 
@@ -151,10 +151,10 @@ Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländer
 
 **Kurven statt Einzelwerte:** Die Dauern (Cryo-Test bis Static Fire, Static Fire bis Start, Cryo-Test bis Start, Generalprobe bis Start, Flugabstand, Test-Takt der Baureihe) werden nicht mehr als einzelne frühere Werte gezogen, sondern aus einer log-normalen Kurve durch diese Werte, jüngere stärker gewichtet. Die Breite enthält den bisherigen Streuzuschlag (18 %, beim Flugabstand 20 %, beim Takt 15 %), weil wenige Werte die Streuung unterschätzen. Ist seit einem Test schon Zeit vergangen, zieht die Kurve nur noch längere Dauern. Bisher galt jede schon verstrichene Dauer als „sofort“. Die Kurven passen sich bei jedem Lauf an neue Daten an. NET-Verzug und die angenommenen Abstände für wiederverwendete Fahrzeuge bleiben Einzelwerte.
 
-**Wirkung** (gleiche Daten, Mitte und 80 %-Bereich):
+**Wirkung** (gleiche Daten, Median und 80 %-Bereich):
 - 06.12.2026, Flug 16: 04.01.2027 (23.12.2026 bis 23.01.2027) statt 05.01. (19.12.2026 bis 10.02.2027). Flug 17 06.02., Flug 18 27.03., Flug 19 19.05.2027.
 - 12.11.2026, Flug 16: 11.01.2027 statt 25.01.2027; der Sprung am 13.11. ist weg.
-- Rückblick-Test über alles: Fehler der Mitte 8,2 statt 8,1 Tage, Verzerrung −0,2 statt +1,9 Tage, im 80 %-Bereich 78 % statt 84 %, im 50 %-Bereich 50 % wie zuvor. Die Bereiche sind schmaler und treffen etwas seltener.
+- Rückblick-Test über alles: Fehler des Medians 8,2 statt 8,1 Tage, Verzerrung −0,2 statt +1,9 Tage, im 80 %-Bereich 78 % statt 84 %, im 50 %-Bereich 50 % wie zuvor. Die Bereiche sind schmaler und treffen etwas seltener.
 
 **Verlaufsgraphen:** Jeder Log-Eintrag trägt jetzt `model_hash` (Code, Annahmen, ausgeschlossene Abstände). Stände eines anderen Modellstands werden für die Grafiken mit dem aktuellen Modell und dem damaligen Wissen neu gerechnet, damit Modelländerungen keine Knicke erzeugen. Die neu gerechneten Werte liegen in `data/cache/tracks.json` und werden nur bei einer Modelländerung neu erzeugt. Ab dem Beginn des Logs (31.10.2026) erscheinen sie wie bisher durchgezogen mit Punkt, im Hover mit dem Hinweis „mit dem heutigen Modell neu gerechnet“; gestrichelt ist nur die Zeit davor. Das Prognose-Log selbst bleibt unverändert.
 
@@ -162,19 +162,19 @@ Auf Wunsch von Markus, wieder als Ausnahme von „bis Flug 16 keine Modelländer
 
 Von Markus gewünscht, nur für den nächsten Flug. Anlass: B23 lag am 10.12. 56 Tage nach dem Cryo-Test ohne Static Fire, länger als jeder frühere Abstand bei V3-Boostern (34 bis 46 Tage). Die Kurve sagte deshalb jeden Tag „Static Fire in etwa 5 Tagen“; Flug 16 rutschte täglich um einen Tag (31.12. am 09.12., 01.01. am 10.12.) und wäre am Tag des Static Fire um etwa 6 Tage nach vorn gesprungen, ein Sägezahn.
 
-**Überfälliges Static Fire:** Ist ein Fahrzeug des nächsten Flugs länger ohne Static Fire als jeder frühere Abstand Cryo-Test bis Static Fire, wird die Kurve so verschoben, dass die Mitte in 2 Tagen liegt; die Streuung bleibt. Die Prognose steigt weiter, solange nichts passiert (Rampe), springt beim Static Fire aber höchstens um rund 2 Tage zurück.
+**Überfälliges Static Fire:** Ist ein Fahrzeug des nächsten Flugs länger ohne Static Fire als jeder frühere Abstand Cryo-Test bis Static Fire, wird die Kurve so verschoben, dass der Median in 2 Tagen liegt; die Streuung bleibt. Die Prognose steigt weiter, solange nichts passiert (Rampe), springt beim Static Fire aber höchstens um rund 2 Tage zurück.
 
 **Strandsperrung:** Hat das Ship sein Static Fire und fehlt nur noch der Booster, legt jede Simulation das Static Fire mit 70 % in die nächste bekannte Strandsperrung ohne Start-TFR, mit 20 % in die folgende, sonst nach den Sperrungen wie ohne. Booster machen ihr Static Fire auf Pad 2, dafür sperrt Starbase Strand und Highway 4 (B19 bis B21 jeweils mit Sperrverfügung am selben oder nächsten Tag). Ships testen in Massey; beim Static Fire von S43 am 05.12. gab es keine Strandsperrung, deshalb gilt die Regel nicht für sie. Die nächtlichen Straßenbehinderungen (Transporte) und „Engines Installed“ in der Checkliste taugen nicht als Signal: Transporte gab es seit dem 11.11. elf, ohne Angabe des Fahrzeugs, und die Checkliste meldete „Engines Installed“ bei S43 erst nach dem Static Fire. Die 70 % und 20 % sind von Markus festgelegt; das Sperrungs-Log beginnt am 11.11.2026 und enthält noch kein Static Fire eines Boosters.
 
 **Startplatz Flug 16:** In `flights.json` stand LC-39A (60 %). Flug 16 startet von Starbase, jetzt Pad 2. Wirkung bei gleichem Seed: spätere Flüge 0 bis 1 Tag später, 2032 108 statt 109 Flüge.
 
-**Wirkung** (Stand 10.12.2026, Strandsperrung 10.12. mit Ausweichtermin 11.12. bekannt): Flug 16 Mitte 25.12. statt 01.01. (80 %: 20.12. bis 02.01.). Durchgerechnet für den 05. bis 16.12. mit festem Seed: Mit einem Static Fire am 10. oder 11.12. bleibt Flug 16 danach zwischen 23. und 26.12., ohne Rücksprung. Ohne Static Fire steigt die Mitte vom 25.12. (Sperrung bekannt) auf den 01.01. am 16.12. Der verbleibende Sprung kommt, wenn eine Sperrung bekannt wird (am 09.12. vom 29. auf den 25.12.): Sie macht das Static Fire genauer und schneidet die späten Fälle ab. Flüge 17 bis 19 ändern sich um höchstens einen Tag. Die Jahreswerte ändern sich nur im Rauschen und weil Flug 16 öfter noch 2026 startet (2026: 5 statt 4, 2030: 67 statt 66).
+**Wirkung** (Stand 10.12.2026, Strandsperrung 10.12. mit Ausweichtermin 11.12. bekannt): Flug 16 Median 25.12. statt 01.01. (80 %: 20.12. bis 02.01.). Durchgerechnet für den 05. bis 16.12. mit festem Seed: Mit einem Static Fire am 10. oder 11.12. bleibt Flug 16 danach zwischen 23. und 26.12., ohne Rücksprung. Ohne Static Fire steigt der Median vom 25.12. (Sperrung bekannt) auf den 01.01. am 16.12. Der verbleibende Sprung kommt, wenn eine Sperrung bekannt wird (am 09.12. vom 29. auf den 25.12.): Sie macht das Static Fire genauer und schneidet die späten Fälle ab. Flüge 17 bis 19 ändern sich um höchstens einen Tag. Die Jahreswerte ändern sich nur im Rauschen und weil Flug 16 öfter noch 2026 startet (2026: 5 statt 4, 2030: 67 statt 66).
 
 ## Modell 1.13 (09.12.2026), Nachtrag
 
 **NET schon vor dem letzten Static Fire:** Im ersten Stand von 1.13 zählte ein NET aus den übrigen Quellen erst nach beiden Static Fires. Am Tag des Static Fire sprang die Prognose dadurch um rund eine Woche nach vorn (Flug 16: 05.01. ohne NET, 29.12. nach einem Static Fire am 14.12., dem erwarteten Tag). Jetzt zählt das NET schon, wenn mindestens ein Fahrzeug sein Static Fire hat, mit Gewicht 1. Jede Simulation rückt es auf ihr eigenes Static Fire plus 10 Tage; das echte Static Fire ersetzt dann nur das simulierte.
 
-- Flug 16, Stand 09.12.: Mitte 31.12. (80 %: 23.12. bis 12.01.) statt 05.01.
+- Flug 16, Stand 09.12.: Median 31.12. (80 %: 23.12. bis 12.01.) statt 05.01.
 - Mit Static Fire am 10.12., 14.12. oder 18.12. unverändert 25.12., 29.12. und 02.01.
 - Rückblick-Test: Fehler 7,9 statt 7,7 Tage, im 80 %-Bereich 72 % statt 75 %. Nur zwei frühere Fälle hatten ein NET zwischen erstem und zweitem Static Fire (Flug 10 und 12); Flug 12 wird etwas schlechter. Das ist kein Beleg für oder gegen die Regel; entschieden wurde wegen der Sprünge. Ohne die Bedingung „ein Static Fire durch“ wurde Flug 8 deutlich schlechter.
 - `net_before_sf` und `net_pending_weight` in `assumptions.json` schalten die Regel ab oder gewichten sie anders.
@@ -184,7 +184,7 @@ Zum Vergleich: Bei Falcon 9 flogen im ersten Jahr der Wiederverwendung (2017) 5 
 
 **Fertigung und Wiederverwendung gekoppelt (von Markus festgelegt):** Jede Annahme für sich ist vertretbar, zusammen eher nicht: Die Fertigung wuchs um 25 % pro Jahr, und die Wiederverwendung kam obendrauf. Bei Falcon 9 sank die Fertigung neuer Booster mit der Wiederverwendung von rund 13 (2017) auf 3 bis 5 pro Jahr, weil keine mehr gebraucht wurden; gewachsen ist nur die Fertigung der Oberstufen. Starship hat keine Wegwerfstufe, auf die die Fabrik ausweichen kann. Deshalb jetzt: Fertigung +20 % pro Jahr und eine Obergrenze für Fahrzeuge in Benutzung je Stufe, Starbase 12 (2 Megabays mit je 3 Plätzen und die Gigabay mit 24 Plätzen reichen theoretisch für je 15 Ships und Booster in verschiedenen Baustadien, ausgelastet sind die Hallen nie ganz), die Gigabay in Florida 10 weitere. Ist die Grenze erreicht, wird nur Ersatz gebaut.
 Die Obergrenze bremst erst ab 2030 (Flotte 2030 69 statt 72, 2031 97 statt 107, 2032 115 statt 123), weil Florida im Mittel ab Oktober 2027 zählt. Gezählt ab der Ankündigung im März 2025 läge Florida um 2030.
-- Flüge pro Jahr (10 % / Mitte / 90 %): 2027 6 / 9 / 15, 2028 9 / 21 / 45, 2029 12 / 45 / 72, 2030 16 / 66 / 105, 2031 22 / 90 / 127, 2032 30 / 107 / 137 (vor dem Nachtrag 6 / 8 / 16, 7 / 12 / 45, – / 23 / –, 16 / 42 / 91, – / – / –, 30 / 93 / 136).
+- Flüge pro Jahr (10 % / Median / 90 %): 2027 6 / 9 / 15, 2028 9 / 21 / 45, 2029 12 / 45 / 72, 2030 16 / 66 / 105, 2031 22 / 90 / 127, 2032 30 / 107 / 137 (vor dem Nachtrag 6 / 8 / 16, 7 / 12 / 45, – / 23 / –, 16 / 42 / 91, – / – / –, 30 / 93 / 136).
 - Zwischenfälle kosten im Szenario Flotte wenig (gerechnet mit 120 Tagen erster Wartung, ohne Obergrenze): ohne sie 2028 24 statt 23, doppelt so häufig 22. Gründe: Die Wahrscheinlichkeit pro Flug sinkt auf rund 10 %, die Pausen dauern meist zwei bis vier Wochen, Zwischenfälle hängen nicht zusammen, und die Fertigung läuft weiter, sodass wartende Fahrzeuge danach schnell nacheinander starten. Selbst wenn jedes Fahrzeug nach einer Pause genauso lange nachgearbeitet werden muss, sind es 22.
 
 ## Modell 1.13 (09.12.2026)
@@ -201,10 +201,10 @@ Seit Flug 6 lagen zwischen dem letzten Static Fire und dem Start nie weniger als
 **Jahreswerte:** Fertigungstakt als Kurve über die Abstände der Cryo-Tests (heute 7,9 Ships pro Jahr statt 6,8 aus dem 9-Monats-Fenster), Flotte als Fortsetzung der nahen Prognose mit Testdauern (siehe oben), Gewichte Flotte 60 % (statt 43), Falcon 20 % (gleich), SpaceX-Ziel 20 % (statt 37). Das untere Ende 2032 lag bei 19 Flügen, weil Falcon-Wachstum und Fertigungswachstum je einmal für alle Jahre gelost wurden (Streuung 0,15 und 0,2): In 10 % der Läufe wuchs Starship sechs Jahre lang kaum. Jetzt streut das mittlere Wachstum schwach, jedes Jahr schwankt für sich. Lange Pausen werden mit der Flugzahl seltener und treffen in der Flotte nur einen Startplatz.
 
 **Wirkung** (Stand 09.12.2026, gleiche Daten):
-- Flug 16 bis 19: Mitte unverändert (05.01., 06.02., 27.03., 19.05.2027), Bereiche fast gleich.
-- Flüge pro Jahr (10 % / Mitte / 90 %): 2027 6 / 8 / 16 statt 6 / 9 / 19, 2028 7 / 12 / 45 statt 5 / 13 / 50, 2030 16 / 42 / 91 statt 13 / 50 / 101, 2032 30 / 93 / 136 statt 22 / 94 / 142. Bis Ende 2032 insgesamt im Mittel 264 statt 299.
-- Rückblick-Test über alles: Fehler der Mitte 7,7 statt 8,2 Tage, Verzerrung −0,2 wie zuvor, im 80 %-Bereich 75 % statt 78 %, im 50 %-Bereich 44 % statt 50 %.
-- Szenario B23 mit Static Fire am 10.12., Stand 11.12., NET weiter 16.12.: Mitte 25.12. (bisher 23.12.); das NET rückt auf den 20.12.
+- Flug 16 bis 19: Median unverändert (05.01., 06.02., 27.03., 19.05.2027), Bereiche fast gleich.
+- Flüge pro Jahr (10 % / Median / 90 %): 2027 6 / 8 / 16 statt 6 / 9 / 19, 2028 7 / 12 / 45 statt 5 / 13 / 50, 2030 16 / 42 / 91 statt 13 / 50 / 101, 2032 30 / 93 / 136 statt 22 / 94 / 142. Bis Ende 2032 insgesamt im Mittel 264 statt 299.
+- Rückblick-Test über alles: Fehler des Medians 7,7 statt 8,2 Tage, Verzerrung −0,2 wie zuvor, im 80 %-Bereich 75 % statt 78 %, im 50 %-Bereich 44 % statt 50 %.
+- Szenario B23 mit Static Fire am 10.12., Stand 11.12., NET weiter 16.12.: Median 25.12. (bisher 23.12.); das NET rückt auf den 20.12.
 
 **Ansicht:** Die Seite hatte kein Viewport-Tag, Handys zeigten sie deshalb verkleinert in rund 980 px Breite. Jetzt mit Viewport-Tag; auf dem Handy Flugkarten und Verlaufsgrafiken zu zweit, Flüge pro Jahr untereinander, Szenarien mit kurzen Namen. Der Vergleich mit Falcon 9 zeigt Flüge pro Jahr über den Jahren ab dem ersten Flug. „Offizielles NET“ heißt auf der Seite jetzt nur „NET“, weil „offiziell“ für SpaceX, FAA und TFR steht.
 
@@ -214,7 +214,7 @@ Seit Flug 6 lagen zwischen dem letzten Static Fire und dem Start nie weniger als
 
 1. **NET-Faktoren 8-fach und 30-fach:** Sie sind nicht aktiv. Prüfen, ob sie den nächsten Flug kurz vor dem Start verbessern (ab 7 und ab 3 Tagen vor dem NET, Code im Entwurf 1.9). Vergleichswerte der Historie: am Tag vor dem NET rund 32 % genau auf dem NET-Tag, 60 % bis 2 Tage danach; Modell 1.8 rechnet für den 11.11.2026 bei unveränderten Daten nur mit 13 bis 14 % und rund 41 %.
 2. **Entwurf 1.9 insgesamt:** Hat sich beim nächsten Flug die Rechnung in Tagen mit bereinigten Vergleichswerten bewährt? Sie war im Test 30 Tage vorher mit 38 % im 80 %-Bereich zu schmal.
-3. **Hauptzahl:** Lag die Mitte oder der wahrscheinlichste Tag näher am echten Start? Die Tabelle „Bewertung der echten Prognosen“ zeigt beide Fehler.
+3. **Hauptzahl:** Lag der Median oder der wahrscheinlichste Tag näher am echten Start? Die Tabelle „Bewertung der echten Prognosen“ zeigt beide Fehler.
 4. **Scrubs:** Sie sind bewusst nicht im Modell, weil sie vermutlich seltener werden. Gibt es bei Flug 15 oder 16 noch Scrubs, kommen eine Wahrscheinlichkeit für einen Scrub und eine für eine Reparaturpause dazu.
 5. **Spätere Flüge:** Traf der Takt? Der Static-Fire-Takt für V3 beruht bisher auf nur zwei Abständen (51 und 67 Tage). Prüfen, ob das Ship als Taktgeber stimmt und ob die schmaleren Bereiche halten.
 6. **Startplatz-Abstand von 10 Tagen:** Er ist eine Einschätzung ohne Daten. Bisher gibt es nur Flugabstände je Pad (Pad 1 mindestens 37 Tage, Pad 2 bisher 63 und 66), keine Dauer der Pad-Arbeiten. Er gilt auch im Flottenmodell.

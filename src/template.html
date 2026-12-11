@@ -116,7 +116,7 @@ footer{font-size:.84rem;color:var(--ink2)}
 
 <section id="fluege">
   <h2>Nächste Flüge</h2>
-  <p class="sub">Gilt, falls nichts Schwerwiegendes dazwischenkommt. Die Mitte bedeutet: Die Hälfte der Simulationen startet früher, die andere Hälfte später.</p>
+  <p class="sub">Gilt, falls nichts Schwerwiegendes dazwischenkommt. Der Median bedeutet: Die Hälfte der Simulationen startet früher, die andere Hälfte später.</p>
   <div class="flightgrid" id="cards"></div>
   <div class="chart" id="c-intervals"></div>
   <div class="key" id="k-intervals"></div>
@@ -126,10 +126,10 @@ footer{font-size:.84rem;color:var(--ink2)}
 <section id="jahre">
   <h2>Flüge pro Jahr</h2>
   <div class="yearcharts">
-    <div><h3>Prognose je Kalenderjahr</h3><div class="chart" id="c-years"></div><div class="key"><span><i style="background:var(--band);opacity:.25"></i>80 %-Bereich</span><span><i style="background:var(--band);opacity:.6"></i>50 %-Bereich</span><span><i class="round" style="background:var(--ink)"></i>Mitte</span></div></div>
-    <div><h3>Starship und Falcon 9 ab dem ersten Flug</h3><div class="chart" id="c-falcon"></div><div class="key"><span><i class="round" style="background:var(--s2)"></i>Falcon 9</span><span><i class="round" style="background:var(--s1)"></i>Starship</span><span><i style="background:var(--band);opacity:.3"></i>Starship, Prognose 50 %-Bereich</span><span><i class="round" style="background:var(--band);opacity:.55"></i>Mitte</span></div><p class="sub" id="falcon-note"></p></div>
+    <div><h3>Prognose je Kalenderjahr</h3><div class="chart" id="c-years"></div><div class="key"><span><i style="background:var(--band);opacity:.25"></i>80 %-Bereich</span><span><i style="background:var(--band);opacity:.6"></i>50 %-Bereich</span><span><i class="round" style="background:var(--ink)"></i>Median</span></div></div>
+    <div><h3>Starship und Falcon 9 ab dem ersten Flug</h3><div class="chart" id="c-falcon"></div><div class="key"><span><i class="round" style="background:var(--s2)"></i>Falcon 9</span><span><i class="round" style="background:var(--s1)"></i>Starship</span><span><i style="background:var(--band);opacity:.3"></i>Starship, Prognose 50 %-Bereich</span><span><i class="round" style="background:var(--band);opacity:.55"></i>Median</span></div><p class="sub" id="falcon-note"></p></div>
   </div>
-  <details open><summary>Drei Szenarien für das Wachstum</summary><p class="sub">Wie schnell die Flugzahl wächst, ist unsicher. Deshalb rechnet die Prognose oben mit drei möglichen Entwicklungen: Jede Simulation lost eine davon nach ihrem Gewicht aus. Die Tabelle zeigt die Mitte je Szenario.</p><div class="scroll" id="t-scen"></div><ul class="notes sub" id="scen-notes" style="margin-block:10px"></ul><p class="sub" id="fleet-note"></p></details>
+  <details open><summary>Drei Szenarien für das Wachstum</summary><p class="sub">Wie schnell die Flugzahl wächst, ist unsicher. Deshalb rechnet die Prognose oben mit drei möglichen Entwicklungen: Jede Simulation lost eine davon nach ihrem Gewicht aus. Die Tabelle zeigt den Median je Szenario.</p><div class="scroll" id="t-scen"></div><ul class="notes sub" id="scen-notes" style="margin-block:10px"></ul><p class="sub" id="fleet-note"></p></details>
 </section>
 
 <section id="fahrzeuge">
@@ -150,16 +150,16 @@ footer{font-size:.84rem;color:var(--ink2)}
   <h3>Wie sich die Prognose über die Zeit bewegt</h3>
   <div class="tabs" role="group" aria-label="Flüge"><button id="tr-next" aria-pressed="true">Nächste 4 Flüge</button><button id="tr-all" aria-pressed="false">Mit früheren Flügen</button></div>
   <div class="small4" id="c-tracks"></div>
-  <div class="key"><span><i style="background:var(--band);opacity:.2"></i>80 %-Bereich</span><span><i style="background:var(--band)"></i>Mitte</span><span><i style="background:var(--band);opacity:.45"></i>Wahrscheinlichster Tag</span><span><i style="background:var(--s2)"></i>NET</span><span><i style="background:var(--ink)"></i>tatsächlicher Start</span></div>
+  <div class="key"><span><i style="background:var(--band);opacity:.2"></i>80 %-Bereich</span><span><i style="background:var(--band)"></i>Median</span><span><i style="background:var(--band);opacity:.45"></i>Wahrscheinlichster Tag</span><span><i style="background:var(--s2)"></i>NET</span><span><i style="background:var(--ink)"></i>tatsächlicher Start</span></div>
   <details><summary>Prognose-Log</summary><p class="sub" id="log-note"></p><div class="scroll" id="t-log"></div><p class="sub" id="years-log-note"></p><div class="scroll" id="t-years-log"></div></details>
   <details><summary>Bewertung der echten Prognosen</summary><div id="live-score" style="display:grid;gap:8px"></div></details>
-  <details><summary>Rückblick-Test</summary><p class="sub">Die Prognose für die Flüge ab 7, nachgerechnet mit dem damaligen Wissen und dem heutigen Modell. Fehler in Tagen zwischen Mitte und tatsächlichem Start. NET: der zum selben Zeitpunkt bekannte Termin. Abstand: einfacher Abstand zum Vorflug. Verzerrung: positiv heißt zu spät vorhergesagt. Treffer: Anteil der Starts im 50 %- bzw. 80 %-Bereich.</p><div class="scroll" id="t-bt"></div></details>
+  <details><summary>Rückblick-Test</summary><p class="sub">Die Prognose für die Flüge ab 7, nachgerechnet mit dem damaligen Wissen und dem heutigen Modell. Fehler in Tagen zwischen Median und tatsächlichem Start. NET: der zum selben Zeitpunkt bekannte Termin. Abstand: einfacher Abstand zum Vorflug. Verzerrung: positiv heißt zu spät vorhergesagt. Treffer: Anteil der Starts im 50 %- bzw. 80 %-Bereich.</p><div class="scroll" id="t-bt"></div></details>
 </section>
 
 <section id="artemis">
   <h2>Artemis</h2>
   <div class="chart" id="c-artemis"></div>
-  <div class="key"><span><i style="background:var(--band);opacity:.28"></i>80 %-Bereich</span><span><i class="round" style="background:var(--ink)"></i>Mitte der Rechnung</span><span><i class="dia" style="background:var(--s2)"></i>offizielles Ziel</span></div>
+  <div class="key"><span><i style="background:var(--band);opacity:.28"></i>80 %-Bereich</span><span><i class="round" style="background:var(--ink)"></i>Median der Rechnung</span><span><i class="dia" style="background:var(--s2)"></i>offizielles Ziel</span></div>
   <div class="scroll" id="t-artemis"></div>
   <details><summary>Annahmen und Quellen</summary><ul class="notes" id="artemis-assumptions"></ul></details>
 </section>
@@ -268,8 +268,8 @@ function renderHead(){
 function renderCards(){
   const host=$("cards");host.replaceChildren();
   D.near.forEach(f=>{const net=D.net_current[f.n],c=el("article",{class:"flightcard"});
-    c.append(el("div",{class:"label",text:`Flug ${f.n} · ${f.booster} / ${f.ship}`}),el("div",{class:"day",text:fmt(f.p50)}),el("div",{class:"prob",text:`Mitte der Prognose · wahrscheinlichster Tag ${fmtS(f.mode)}`}));
-    const dl=el("dl");[["Mitte",fmt(f.p50)],["50 %",`${fmtS(f.p25)} – ${fmtS(f.p75)}`],["80 %",`${fmtS(f.p10)} – ${fmtS(f.p90)}`],["NET",net?fmtS(net.net):"keines"]].forEach(([a,b])=>dl.append(el("dt",{text:a}),el("dd",{text:b})));
+    c.append(el("div",{class:"label",text:`Flug ${f.n} · ${f.booster} / ${f.ship}`}),el("div",{class:"day",text:fmt(f.p50)}),el("div",{class:"prob",text:`Median der Prognose · wahrscheinlichster Tag ${fmtS(f.mode)}`}));
+    const dl=el("dl");[["50 %",`${fmtS(f.p25)} – ${fmtS(f.p75)}`],["80 %",`${fmtS(f.p10)} – ${fmtS(f.p90)}`],["NET",net?fmtS(net.net):"keines"]].forEach(([a,b])=>dl.append(el("dt",{text:a}),el("dd",{text:b})));
     c.append(dl);host.append(c)});
 }
 
@@ -287,9 +287,9 @@ function renderIntervals(){
     const net=D.net_current[f.n];
     if(net&&num(net.net)>=lo&&num(net.net)<=hi){const nx=x(num(net.net));s("path",{d:`M${nx} ${cy-19}l5 5-5 5-5-5z`,fill:"var(--s2)"},svg)}
     comps.filter(c=>c.flight===f.n).forEach(c=>{const nx=x(num(c.date));s("path",{d:`M${nx-5} ${cy+11}h10l-5 7z`,fill:"var(--muted)"},svg)});
-    hover(g,`Flug ${f.n}: Mitte ${fmt(f.p50)}. Wahrscheinlichster Tag ${fmt(f.mode)}. 50 % ${fmtS(f.p25)} – ${fmtS(f.p75)}. 80 % ${fmtS(f.p10)} – ${fmtS(f.p90)}.`)});
+    hover(g,`Flug ${f.n}: Median ${fmt(f.p50)}. Wahrscheinlichster Tag ${fmt(f.mode)}. 50 % ${fmtS(f.p25)} – ${fmtS(f.p75)}. 80 % ${fmtS(f.p10)} – ${fmtS(f.p90)}.`)});
   const k=$("k-intervals");k.replaceChildren();
-  [["80 %-Bereich","background:var(--band);opacity:.28",""],["50 %-Bereich","background:var(--band);opacity:.7",""],["Mitte","background:var(--ink)","round"],["NET","background:var(--s2)","dia"]].forEach(([t,st,c])=>{const sp=el("span"),i=el("i",{style:st});if(c)i.className=c;sp.append(i,document.createTextNode(t));k.append(sp)});
+  [["80 %-Bereich","background:var(--band);opacity:.28",""],["50 %-Bereich","background:var(--band);opacity:.7",""],["Median","background:var(--ink)","round"],["NET","background:var(--s2)","dia"]].forEach(([t,st,c])=>{const sp=el("span"),i=el("i",{style:st});if(c)i.className=c;sp.append(i,document.createTextNode(t));k.append(sp)});
   if(comps.length)k.append(el("span",{text:`▼ ${comps.map(c=>`${c.label}: ${fmtS(c.date)}`).join(", ")}`}));
   const label=m=>{const[y,mm]=m.split("-");return `${MON[+mm-1]} ${y}`};
   table($("t-months"),["Bis Ende",...D.near.map(f=>`Flug ${f.n}`)],D.near[0].months.map((m,i)=>[label(m.month),...D.near.map(f=>Math.round(f.months[i].p*100)+" %")]),D.near.map((_,i)=>i+1));
@@ -310,7 +310,7 @@ function renderYears(){
     s("text",{x:cx+10,y:yy(a.p50)+4,class:"ink",text:a.p50},svg);
     s("text",{x:cx,y:H-8,"text-anchor":"middle",text:w<420?"’"+y.slice(2):y},svg);
     s("rect",{x:cx-step/2,y:T,width:step,height:B-T,fill:"transparent"},g);
-    hover(g,`${y}: Mitte ${a.p50} Flüge, 50 % ${a.p25}–${a.p75}, 80 % ${a.p10}–${a.p90}`)});
+    hover(g,`${y}: Median ${a.p50} Flüge, 50 % ${a.p25}–${a.p75}, 80 % ${a.p10}–${a.p90}`)});
   // Starship und Falcon 9 im gleichen Lebensalter: Jahr 1 ist das Jahr des ersten Flugs
   const H2=290,f=svgFor("c-falcon",H2),l2=38,r2=f.w-12,t2=12,b2=H2-40,thisYear=+D.as_of.slice(0,4);
   const fyears=Object.entries(D.falcon.years).map(([y,v])=>({y:+y,v})),f0=fyears[0].y;
@@ -318,7 +318,7 @@ function renderYears(){
   const fpts=fyears.map(p=>({age:p.y-f0+1,y:p.y,v:p.v}));
   const spts=Object.keys(byYear).map(Number).filter(y=>y<thisYear).sort().map(y=>({age:y-s0+1,y,v:byYear[y]}));
   const fc=Object.keys(m).map(Number).filter(y=>y>=thisYear).map(y=>({age:y-s0+1,y,v:m[y].p50,lo:m[y].p25,hi:m[y].p75}));
-  $("falcon-note").textContent=`Senkrecht logarithmisch. Jahr 1 ist das Jahr des ersten Flugs: Falcon 9 ${f0}, Starship ${s0}. Die Prognose zeigt Mitte und 50 %-Bereich; ${thisYear} enthält die schon geflogenen Starts.`;
+  $("falcon-note").textContent=`Senkrecht logarithmisch. Jahr 1 ist das Jahr des ersten Flugs: Falcon 9 ${f0}, Starship ${s0}. Die Prognose zeigt Median und 50 %-Bereich; ${thisYear} enthält die schon geflogenen Starts.`;
   const amax=Math.max(fpts[fpts.length-1].age,fc[fc.length-1].age),vmax=Math.max(...fpts.map(p=>p.v),...fc.map(p=>p.hi));
   const fx=lin(.5,amax+.5,l2,r2),fyy=v=>lin(0,Math.log10(vmax*1.25),b2,t2)(Math.log10(Math.max(v,1)));
   [1,3,10,30,100,300].filter(v=>v<=vmax*1.25).forEach(v=>{s("line",{x1:l2,x2:r2,y1:fyy(v),y2:fyy(v),stroke:"var(--line)"},f.svg);s("text",{x:l2-6,y:fyy(v)+4,"text-anchor":"end",text:v},f.svg)});
@@ -332,7 +332,7 @@ function renderYears(){
     pts.filter(p=>p.v>0).forEach(p=>{const g=s("g",{},f.svg),cx=fx(p.age),cy=fyy(p.v);s("circle",{cx,cy,r:3.5,fill:col,opacity:op,stroke:"var(--bg)","stroke-width":1.5},g);s("circle",{cx,cy,r:12,fill:"transparent"},g);hover(g,text(p))})};
   line(fpts,"var(--s2)",1,null,"Falcon 9",p=>`Falcon 9 ${p.y} (Jahr ${p.age}): ${p.v} Flüge`);
   if(spts.length&&fc.length)s("line",{x1:fx(spts[spts.length-1].age),y1:fyy(spts[spts.length-1].v),x2:fx(fc[0].age),y2:fyy(fc[0].v),stroke:"var(--band)","stroke-width":2,opacity:.55,"stroke-dasharray":"4 3"},f.svg);
-  line(fc,"var(--band)",.55,"4 3","Starship-Prognose",p=>`Starship ${p.y} (Jahr ${p.age}), Prognose: Mitte ${p.v} Flüge, 50 % ${p.lo}–${p.hi}`);
+  line(fc,"var(--band)",.55,"4 3","Starship-Prognose",p=>`Starship ${p.y} (Jahr ${p.age}), Prognose: Median ${p.v} Flüge, 50 % ${p.lo}–${p.hi}`);
   line(spts,"var(--s1)",1,null,"Starship",p=>`Starship ${p.y} (Jahr ${p.age}): ${p.v} Flüge`);
   const lt=D.assumptions.long_term,short={falcon:"Wie Falcon 9",fleet:"Flotte",target:"SpaceX-Ziel"},names={falcon:`Wie Falcon 9: Tempo wächst um ${Math.round((lt.falcon_growth-1)*100)} % pro Jahr`,fleet:`Flotte: setzt die Prognose der nächsten Flüge fort. Neue Fahrzeuge im Takt der Cryo-Tests (heute ${de(D.years.production_12m)} Ships pro Jahr), der um ${Math.round((lt.fleet.production_growth-1)*100)} % pro Jahr schneller wird; Testdauern bis zum Start werden pro Jahr ${Math.round((1-lt.fleet.pipeline_learning)*100)} % kürzer; dazu Wiederverwendung und neue Startplätze mit Verzug`,target:`SpaceX-Ziel: ein- und zweimal pro Woche, mit Faktor ${String(lt.slip_multiplier).replace(".",",")} verspätet`};
   const fl=D.years.fleet;
@@ -405,7 +405,7 @@ function renderEvents(){
   $("events-tabs").replaceChildren(...EV_TABS.map(([id,label,k])=>{const b=el("button",{"aria-pressed":String(id===evTab),text:`${label} (${k?all.filter(e=>k.includes(e.kind)).length:all.length})`});b.addEventListener("click",()=>{evTab=id;renderEvents()});return b}));
   const shiftCell=e=>{const x=e.shift;if(!x)return null;const d=x.days,c=el("span",{text:`Flug ${x.n}: ${fmtS(x.after)}, ${d>0?"+":d<0?"−":"±"}${Math.abs(d)}`});
     if(d)c.style.color=d>0?"var(--bad)":"var(--good)";
-    hover(c,`Mitte der Prognose für Flug ${x.n}: vorher ${fmt(x.before)}, am Ende des Tages ${fmt(x.after)}, also ${d>0?`${d} Tage später`:d<0?`${-d} Tage früher`:"unverändert"}. Das ist die Änderung über den ganzen Tag; sie enthält auch, dass der Vorlauf kürzer wird, und ein Tag kann Zufall der Simulation sein.${x.others&&x.others.length?` Am selben Tag außerdem: ${x.others.join("; ")}.`:""}${x.recomputed?" Nachgerechnet mit dem heutigen Modell und dem damaligen Wissen, weil das Prognose-Log erst später beginnt.":" Aus den damals veröffentlichten Ständen."}`);return c};
+    hover(c,`Median der Prognose für Flug ${x.n}: vorher ${fmt(x.before)}, am Ende des Tages ${fmt(x.after)}, also ${d>0?`${d} Tage später`:d<0?`${-d} Tage früher`:"unverändert"}. Das ist die Änderung über den ganzen Tag; sie enthält auch, dass der Vorlauf kürzer wird, und ein Tag kann Zufall der Simulation sein.${x.others&&x.others.length?` Am selben Tag außerdem: ${x.others.join("; ")}.`:""}${x.recomputed?" Nachgerechnet mit dem heutigen Modell und dem damaligen Wissen, weil das Prognose-Log erst später beginnt.":" Aus den damals veröffentlichten Ständen."}`);return c};
   table($("t-events"),["Wann","Art","Flug","Ereignis","Prognose","Quelle"],rows.map(e=>[evWhen(e.date),EV_KIND[e.kind]||e.kind,e.flight,e.text,shiftCell(e),e.url?link(e.url,e.source):e.source]));
   $("t-events").querySelectorAll("tbody td:first-child, tbody td:nth-child(5)").forEach(td=>td.style.whiteSpace="nowrap");
   $("t-events").querySelectorAll("tbody tr").forEach((tr,i)=>{if(!rows[i].used){tr.style.color="var(--muted)";hover(tr,"Fließt nicht direkt in die Prognose ein")}});
@@ -471,9 +471,9 @@ function renderArtemis(){
     s("circle",{cx:x(num(r.p50)),cy,r:5.5,fill:"var(--ink)",stroke:"var(--bg)","stroke-width":2},g);
     const tx=x(num(r.target));s("path",{d:`M${tx} ${cy-6}l6 6-6 6-6-6z`,fill:"var(--s2)",stroke:"var(--bg)","stroke-width":1},g);
     s("rect",{x:L,y:cy-rowH/2,width:R-L,height:rowH,fill:"transparent"},g);
-    hover(g,`${r.label}: Ziel ${r.official}, Rechnung Mitte ${fmt(r.p50)}, 80 % ${fmtS(r.p10)} ${r.p10.slice(0,4)} – ${fmtS(r.p90)} ${r.p90.slice(0,4)}, Chance ${pct(r.p_target)}`)});
+    hover(g,`${r.label}: Ziel ${r.official}, Rechnung Median ${fmt(r.p50)}, 80 % ${fmtS(r.p10)} ${r.p10.slice(0,4)} – ${fmtS(r.p90)} ${r.p90.slice(0,4)}, Chance ${pct(r.p_target)}`)});
   const tone={"realistisch":"good","knapp":"open","unwahrscheinlich":"bad","sehr unwahrscheinlich":"bad"};
-  table($("t-artemis"),["Meilenstein","Offizielles Ziel","Rechnung, Mitte","Chance bis Ziel","Einschätzung","Woran es hängt",""],rows.map(r=>r.done?[r.label,r.official,fmt(r.done),"–",statusPill("good","erreicht"),r.note,link(r.source,"Quelle")]:[r.label,r.official,fmt(r.p50),pct(r.p_target),statusPill(tone[r.verdict],r.verdict),`${r.drivers||""} ${r.note||""}${r.history?` Frühere Ziele: ${r.history.join(", ")}.`:""}`,link(r.source,"Quelle")]));
+  table($("t-artemis"),["Meilenstein","Offizielles Ziel","Rechnung, Median","Chance bis Ziel","Einschätzung","Woran es hängt",""],rows.map(r=>r.done?[r.label,r.official,fmt(r.done),"–",statusPill("good","erreicht"),r.note,link(r.source,"Quelle")]:[r.label,r.official,fmt(r.p50),pct(r.p_target),statusPill(tone[r.verdict],r.verdict),`${r.drivers||""} ${r.note||""}${r.history?` Frühere Ziele: ${r.history.join(", ")}.`:""}`,link(r.source,"Quelle")]));
   const a=A.assumptions,days=([m])=>`${m} Tage`;
   const notes=[`Tankerflüge je Landung: ${a.tankers_min} bis ${a.tankers_max}, je Simulation zufällig.`,`Vom Treibstofftransfer zur unbemannten Landung im Median ${days(a.transfer_to_demo_days)}, von dort zur Crew-Bereitschaft ${days(a.demo_to_crew_days)}. Für beide Landungen müssen zusätzlich genug Starship-Flüge stattfinden.`,`Artemis IV frühestens im Median ${days(a.a3_to_a4_days)} nach Artemis III, Artemis V im Median ${days(a.a4_to_a5_days)} nach Artemis IV.`,`Raumanzug: zu ${Math.round(a.suit_sortie_share*100)} % um ${fmt(a.suit_sortie)} dank einfacherer Anforderungen, sonst um ${fmt(a.suit_late)}. Das Generalinspektorat der NASA nannte laut Berichten 2031 als möglichen Termin; das Originaldokument habe ich nicht geprüft.`,`Blue Origin: MK1 und MK2 nutzen nur einen allgemeinen Verzugsfaktor von im Median ${de(a.blue_origin_factor[0])}. Das ist eine Setzung, keine Messung.`,"Offizielle Ziele aktualisieren sich aus der Startliste, wenn sie dort später liegen. Geflogene Artemis-Missionen werden automatisch erkannt. Die Ziele für Treibstofftransfer und Lander kommen aus Berichten vom Oktober 2026 und bleiben stehen, bis jemand sie ändert."];
   const list=$("artemis-assumptions");list.replaceChildren(...notes.map(n=>el("li",{text:n})));
@@ -520,7 +520,7 @@ function renderTracks(){
     if(firstIssued>=0){s("polyline",{points:pts(tr.slice(split),"p50"),fill:"none",stroke:"var(--band)","stroke-width":2},svg);tr.slice(split).forEach(p=>s("circle",{cx:x(num(p.as_of)),cy:y(num(p.p50)),r:3,fill:"var(--band)"},svg))}
     const nets=tr.filter(p=>p.net);if(nets.length){let path="";nets.forEach((p,i)=>{const px=x(num(p.as_of)),py=y(num(p.net));path+=i?`H${px}V${py}`:`M${px} ${py}`});s("path",{d:path,fill:"none",stroke:"var(--s2)","stroke-width":2},svg)}
     if(t.actual)s("line",{x1:L,x2:R,y1:y(num(t.actual)),y2:y(num(t.actual)),stroke:"var(--ink)","stroke-width":1.5},svg);
-    tr.forEach(p=>{const g=s("g",{},svg);s("rect",{x:x(num(p.as_of))-8,y:T,width:16,height:B2-T,fill:"transparent"},g);hover(g,`Am ${fmtS(p.as_of)}${p.issued?(p.recomputed?" (mit dem heutigen Modell neu gerechnet)":""):" (zurückgerechnet)"}: Mitte ${fmtS(p.p50)}, wahrscheinlichster Tag ${fmtS(p.mode)}, 80 % ${fmtS(p.p10)} – ${fmtS(p.p90)}${p.net?`, NET ${fmtS(p.net)}`:""}`)})});
+    tr.forEach(p=>{const g=s("g",{},svg);s("rect",{x:x(num(p.as_of))-8,y:T,width:16,height:B2-T,fill:"transparent"},g);hover(g,`Am ${fmtS(p.as_of)}${p.issued?(p.recomputed?" (mit dem heutigen Modell neu gerechnet)":""):" (zurückgerechnet)"}: Median ${fmtS(p.p50)}, wahrscheinlichster Tag ${fmtS(p.mode)}, 80 % ${fmtS(p.p10)} – ${fmtS(p.p90)}${p.net?`, NET ${fmtS(p.net)}`:""}`)})});
 }
 
 let tracksAll=false;
@@ -529,14 +529,14 @@ function renderAccuracy(){
   const lab={"60":"60 Tage vorher","30":"30 Tage vorher","14":"14 Tage vorher","7":"7 Tage vorher","alle":"Alle"};
   table($("t-bt"),["Vorlauf","Zeitpunkte","Fehler Modell","Fehler NET","NET-Werte","Fehler Abstand","Verzerrung","Treffer 50 %","Treffer 80 %"],Object.entries(B).sort((a,b)=>(+b[0]||-1)-(+a[0]||-1)).map(([k,v])=>[lab[k],v.count,de(v.model_mae)+" T",v.net_mae==null?"–":de(v.net_mae)+" T",v.net_count,de(v.cadence_mae)+" T",(v.model_bias>0?"+":"")+de(v.model_bias)+" T",Math.round(v.in50*100)+" %",Math.round(v.in80*100)+" %"]),[1,2,3,4,5,6,7,8]);
   renderTracks();
-  $("log-note").textContent="Jeder Stand bleibt im Log und wird nie überschrieben: neu, sobald sich Daten oder Prognose ändern, sonst einmal pro Woche. Die Tabelle zeigt die Mitte der letzten Einträge, die vollständige Datei liegt unter data/log/forecasts.jsonl.";
+  $("log-note").textContent="Jeder Stand bleibt im Log und wird nie überschrieben: neu, sobald sich Daten oder Prognose ändern, sonst einmal pro Woche. Die Tabelle zeigt den Median der letzten Einträge, die vollständige Datei liegt unter data/log/forecasts.jsonl.";
   const ns=D.near.map(f=>f.n);
   table($("t-log"),["Stand","Modell",...ns.map(n=>`Flug ${n}`)],[...D.log].reverse().slice(0,12).map(e=>[fmt(e.as_of),e.model_version,...ns.map(n=>{const x=e.flights.find(f=>f.n===n);return x?fmtS(x.p50):"–"})]));
   $("years-log-note").textContent="Jahre und Artemis stehen vollständig in einem eigenen Log: einmal pro Monat und bei jedem neuen Modellstand (data/log/years.jsonl). Bis 10.12.2026 stand der Median der Jahre bei jedem Eintrag im Prognose-Log.";
   const ys=[nextYear,nextYear+1,nextYear+3].map(String);
   table($("t-years-log"),["Stand","Modell",...ys.map(y=>`Flüge ${y}`),"Artemis III"],[...D.years_log].reverse().map(e=>[fmt(e.as_of),e.model_version,...ys.map(y=>{const v=e.years[y];return v?`${v.p50} (${v.p10}–${v.p90})`:"–"}),e.artemis.artemis3?fmt(e.artemis.artemis3.p50):"–"]));
   const live=$("live-score");live.replaceChildren();
-  if(D.scored.length){const b=el("div",{class:"scroll"});live.append(b);table(b,["Prognose vom","Flug","Vorlauf","Fehler Mitte","Fehler wahrsch. Tag","Im 80 %-Bereich"],D.scored.slice(-20).reverse().map(x=>[fmt(x.as_of),x.n,x.lead+" T",x.error+" T",x.mode_error+" T",x.in80?"ja":"nein"]))}
+  if(D.scored.length){const b=el("div",{class:"scroll"});live.append(b);table(b,["Prognose vom","Flug","Vorlauf","Fehler Median","Fehler wahrsch. Tag","Im 80 %-Bereich"],D.scored.slice(-20).reverse().map(x=>[fmt(x.as_of),x.n,x.lead+" T",x.error+" T",x.mode_error+" T",x.in80?"ja":"nein"]))}
   else live.append(el("p",{class:"sub",text:"Echte Prognosen werden bewertet, sobald der erste vorhergesagte Flug gestartet ist."}));
 }
 

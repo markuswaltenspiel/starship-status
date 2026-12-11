@@ -380,7 +380,7 @@ def fit_curve(pool, jitter=0.18):
 
 
 def curve_median(pool, minimum, jitter=0.18):
-    """Mitte der Kurve, wenn nur Werte über minimum infrage kommen (wie draw_curve)."""
+    """Median der Kurve, wenn nur Werte über minimum infrage kommen (wie draw_curve)."""
     mu, sigma = fit_curve(pool, jitter)
     if minimum <= 1:
         return math.exp(mu)
@@ -633,7 +633,7 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, n
             remaining = draw_curve(rng, pool, minimum=elapsed + 1) - elapsed
             if elapsed > max(v for v, _ in pool):
                 # Länger als jeder frühere Abstand: Die Kurve sagt dann jeden Tag „in etwa fünf Tagen“, und die
-                # Prognose rutscht täglich. Stattdessen Mitte in overdue_median_days Tagen, Streuung wie bisher.
+                # Prognose rutscht täglich. Stattdessen Median in overdue_median_days Tagen, Streuung wie bisher.
                 remaining += rules["overdue_median_days"] - (curve_median(pool, elapsed + 1) - elapsed)
             return max(1.0, remaining)
 
@@ -724,14 +724,14 @@ def month_probabilities(samples, as_of, count=8):
 
 
 def log_curve(samples):
-    """Beschreibt simulierte Tage als Glockenkurve auf logarithmischer Skala: Mitte und Breite."""
+    """Beschreibt simulierte Tage als Glockenkurve auf logarithmischer Skala: Median und Breite."""
     logs = sorted(math.log(max(x, .5)) for x in samples)
     at = lambda p: logs[int(p * len(logs))]
     return at(.5), max((at(.84) - at(.16)) / 2, .03)
 
 
 def day_curve(samples):
-    """Beschreibt simulierte Tage als Glockenkurve in Tagen: Mitte, Breite nach links und nach rechts."""
+    """Beschreibt simulierte Tage als Glockenkurve in Tagen: Median, Breite nach links und nach rechts."""
     ordered = sorted(samples)
     at = lambda p: ordered[int(p * len(ordered))]
     return at(.5), max(at(.5) - at(.16), 1.0), max(at(.84) - at(.5), 1.0)
@@ -827,7 +827,7 @@ def production_pool(data, as_of, prefix="S"):
 
 
 def production_rate(data, as_of, prefix="S"):
-    """Neue Fahrzeuge pro Jahr: Mitte der Kurve durch die Abstände zwischen den ersten Cryo-Tests."""
+    """Neue Fahrzeuge pro Jahr: Median der Kurve durch die Abstände zwischen den ersten Cryo-Tests."""
     mu, _ = fit_curve(production_pool(data, as_of, prefix), 0)
     return round(365 / math.exp(mu), 1)
 
