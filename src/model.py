@@ -464,47 +464,98 @@ def forecast_net(data, n, as_of, table):
     return None, False
 
 
-def net_slip_pool(data, before, lead, table=None):
-    """Wie weit lagen frühere Starts hinter einem NET mit ähnlichem Vorlauf?
-
-    Gleitendes Fenster statt fester Töpfe, sonst springt die Prognose beim Überschreiten einer Grenze. NETs aus den
-    übrigen Quellen gehen so ein, wie die Regeln oben sie am Vortag des Starts behandelt hätten; offizielle unverändert.
-    """
-    cfg = data.cfg["weights"]
-    table = table if table is not None else durations(data)
-    rows, seen = [], set()
-    candidates = []
-    for r in data.net:
-        f = data.flight(r["flight"])
-        if not f or f["n"] >= before:
-            continue
-        day = credible_net_day(data, f["n"], r, net_min_after_sf(data, f["n"], table), d(f["date"]) - timedelta(days=1))
-        if day:
-            candidates.append((f, d(r["seen"]), day))
-    for r in data.official_net:
-        f = data.flight(r["flight"])
-        if f and f["n"] < before:
-            candidates.append((f, d(r["seen"]), d(r["net"])))
-    for f, seen_day, net in sorted(candidates, key=lambda x: abs((x[2] - x[1]).days - lead)):
-        this_lead = (net - seen_day).days
-        slip = (d(f["date"]) - net).days
-        # Dasselbe NET zählt nur einmal, auch wenn es mehrere Quellen oder mehrere Tage lang gemeldet haben
-        if this_lead >= 0 and slip >= -1 and (f["n"], net) not in seen:
-            seen.add((f["n"], net))
-            rows.append((abs(this_lead - lead), max(slip, 0), recency_weight(data.cfg, f["n"], before)))
-    # Bei langen Vorläufen gibt es wenige Fälle: dann die nächstgelegenen, damit einzelne Werte nicht alles bestimmen
-    keep = max(sum(1 for x in rows if x[0] <= cfg["net_window_days"]), cfg["net_window_min_values"])
-    return [(slip, weight) for _, slip, weight in rows[:keep]]
+NET_CASE_MAX_LEAD = 30
 
 
-def draw_slip(rng, pool, jitter=0.1):
-    """Verzug gegenüber dem NET als Kurve: mit einer Wahrscheinlichkeit pünktlich, sonst log-normal über die Verzüge."""
-    total = sum(w for _, w in pool)
-    on_time = sum(w for v, w in pool if v <= 0) / total
-    late = [(v, w) for v, w in pool if v > 0]
-    if not late or rng.random() < on_time:
+def net_cases(data, before, table):
+    """Tägliche Stände früherer Flüge: An jedem Tag bis zum Start das NET, das die Prognose an diesem Tag genutzt hätte
+    (offiziell, sonst ein glaubwürdiges aus den übrigen Quellen), mit Vorlauf und tatsächlichem Verzug (Modell 1.15).
+
+    Gezählt werden Tage, nicht NET-Änderungen: Ein NET, das zehn Tage hielt, zählt bei jedem Vorlauf von 10 bis 0.
+    NETs vor beiden Static Fires zählen nicht, so fallen veraltete Termine heraus. Start bis einen Tag vor dem NET
+    gilt als pünktlich."""
+    cache = data.__dict__.setdefault("_net_cases", {})
+    if before not in cache:
+        rows = []
+        for f in data.flights:
+            n = f["n"]
+            if n >= before:
+                continue
+            launch = d(f["date"])
+            seen = [d(r["seen"]) for r in data.net + data.official_net if r["flight"] == n]
+            if not seen:
+                continue
+            gap = net_min_after_sf(data, n, table)
+            day = max(min(seen), launch - timedelta(days=NET_CASE_MAX_LEAD))
+            while day <= launch:
+                official = official_net_as_of(data, n, day)
+                if official:
+                    net = d(official["net"])
+                else:
+                    row = net_as_of(data, n, day)
+                    net = credible_net_day(data, n, row, gap, day) if row and row.get("precision", "day") == "day" else None
+                if net and net >= day and (launch - net).days >= -1:
+                    rows.append((n, (net - day).days, max((launch - net).days, 0)))
+                day += timedelta(days=1)
+        cache[before] = rows
+    return cache[before]
+
+
+def net_slip_curve(data, before, table):
+    """Verzug gegenüber dem NET als Kurve über den Vorlauf statt als Topf ähnlicher Fälle (Modell 1.15).
+
+    Anteil pünktlich: logistische Kurve über log(1 + Vorlauf). Verzug, wenn nicht pünktlich: log-normal, der Median
+    wächst mit log(1 + Vorlauf). Jüngere Flüge zählen stärker. None, wenn es zu wenige Fälle gibt."""
+    cache = data.__dict__.setdefault("_net_curve", {})
+    if before in cache:
+        return cache[before]
+    cases = net_cases(data, before, table)
+    xs = [(math.log(1 + lead), slip, recency_weight(data.cfg, n, before)) for n, lead, slip in cases]
+    late = [(x, math.log(s), w) for x, s, w in xs if s > 0]
+    if len(xs) < 10 or len(late) < 5 or len(late) == len(xs):
+        cache[before] = None
+        return None
+    # Logistische Regression (Newton), mit schwacher Bremse gegen extreme Steigungen
+    a = b = 0.0
+    for _ in range(50):
+        ga = gb = haa = hab = hbb = 0.0
+        for x, s, w in xs:
+            p = 1 / (1 + math.exp(-(a + b * x)))
+            y = 1.0 if s == 0 else 0.0
+            ga += w * (y - p); gb += w * (y - p) * x
+            h = w * p * (1 - p)
+            haa += h; hab += h * x; hbb += h * x * x
+        gb -= 0.01 * b; hbb += 0.01
+        det = haa * hbb - hab * hab
+        if det <= 0:
+            break
+        da, db = (hbb * ga - hab * gb) / det, (haa * gb - hab * ga) / det
+        a, b = a + da, b + db
+        if abs(da) + abs(db) < 1e-9:
+            break
+    # Verzug, wenn nicht pünktlich: gewichtete Gerade log(Verzug) über log(1 + Vorlauf)
+    total = sum(w for _, _, w in late)
+    mx = sum(x * w for x, _, w in late) / total
+    my = sum(y * w for _, y, w in late) / total
+    sxx = sum(w * (x - mx) ** 2 for x, _, w in late)
+    c1 = sum(w * (x - mx) * (y - my) for x, y, w in late) / sxx if sxx > 0 else 0.0
+    c0 = my - c1 * mx
+    var = sum(w * (y - c0 - c1 * x) ** 2 for x, y, w in late) / total
+    cache[before] = {"a": a, "b": b, "c0": c0, "c1": c1, "sigma": math.sqrt(var + 0.1 ** 2), "cases": len(xs)}
+    return cache[before]
+
+
+def slip_on_time(curve, lead):
+    return 1 / (1 + math.exp(-(curve["a"] + curve["b"] * math.log(1 + max(lead, 0)))))
+
+
+def draw_slip(rng, curve, lead):
+    """Verzug in Tagen gegenüber einem NET mit diesem Vorlauf: mit der Kurve pünktlich, sonst log-normal."""
+    if rng.random() < slip_on_time(curve, lead):
         return 0.0
-    return draw_curve(rng, late, jitter)
+    x = math.log(1 + max(lead, 0))
+    # Mindestens 0,6 Tage, damit „nicht pünktlich“ beim Runden nicht auf den NET-Tag fällt
+    return max(0.6, math.exp(curve["c0"] + curve["c1"] * x + curve["sigma"] * rng.gauss(0, 1)))
 
 
 def pad_opening(data, pad, as_of, rng):
@@ -595,10 +646,10 @@ def cadence_share(data, n, as_of, booster, ship):
     return data.cfg["cadence_share"][done] if done < 2 else 0.0
 
 
-def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, net=None, slip_pool=None):
+def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, net=None, slip_curve=None):
     """Ein simulierter Starttermin als Tage ab as_of (ohne schweren Zwischenfall).
 
-    Standardmäßig aus dem Fahrzeugstand, mit net aus dem NET plus früherem Verzug (slip_pool).
+    Standardmäßig aus dem Fahrzeugstand, mit net aus dem NET plus Verzug aus der Kurve (slip_curve).
     """
     cfg = data.cfg
     booster, ship, pad = data.assignment(n)
@@ -681,15 +732,17 @@ def sample_flight(data, n, as_of, rng, table, prev_sample=None, gap_pool=None, n
     floor = prior + cfg["pad"]["same_pad_floor_days"] if not is_new_pad else 1
     pipeline = max(pipeline, floor)
 
-    result = pipeline
-    if net and slip_pool:
+    result, earliest = pipeline, 1.0
+    if net and slip_curve:
         lead = (d(net["net"]) - as_of).days
         if net.get("pending_gap") is not None and not wdr_pool:
             lead = max(lead, sf_sample + net["pending_gap"])
-        result = max(lead + draw_slip(rng, slip_pool), floor if floor > 1 else 1)
+        # Ist das NET heute, ist auch ein Start heute möglich, solange er nicht in den Daten steht (Modell 1.15)
+        earliest = 0.0 if lead <= 0 else 1.0
+        result = max(lead + draw_slip(rng, slip_curve, lead), floor if floor > 1 else earliest)
     if prev_sample is not None:
         result = max(result, prev_sample + 1)
-    return max(result, 1.0)
+    return max(result, earliest)
 
 
 def summarize(samples, as_of):
@@ -760,16 +813,18 @@ def forecast_near(data, as_of, count=4, sims=None, seed=1):
         if i == 0:
             # Nächster Flug: Stand-Kurve, kurz vor dem Start mit einem glaubwürdigen NET verrechnet
             stand = [sample_flight(data, n, as_of, rng, table, p, gap_pool) for p in prevs]
-            mu, sigma = log_curve(stand)
+            # In Tagen + 1, damit auch „heute“ (0) auf der log-Skala darstellbar ist (Modell 1.15)
+            mu, sigma = log_curve([x + 1 for x in stand])
             used, official = forecast_net(data, n, as_of, table)
             used_lead = (d(used["net"]) - as_of).days if used else None
-            slip_pool = net_slip_pool(data, n, used_lead, table) if used else None
-            if used and 0 <= used_lead <= weights["near_lead_days"] and slip_pool:
-                net_mu, net_sigma = log_curve([sample_flight(data, n, as_of, rng, table, p, gap_pool, net=used, slip_pool=slip_pool) for p in prevs])
+            slip_curve = net_slip_curve(data, n, table) if used else None
+            if used and 0 <= used_lead <= weights["near_lead_days"] and slip_curve:
+                net_samples = [sample_flight(data, n, as_of, rng, table, p, gap_pool, net=used, slip_curve=slip_curve) for p in prevs]
+                net_mu, net_sigma = log_curve([x + 1 for x in net_samples])
                 weight = weights["official_net_weight"] if official else weights.get("net_pending_weight", weights["net_weight"]) if used.get("pending_gap") is not None else weights["net_weight"]
                 a, b = 1 / sigma ** 2, weight / net_sigma ** 2
                 mu, sigma = (a * mu + b * net_mu) / (a + b), (a * sigma + b * net_sigma) / (a + b)
-            curve = lambda z, mu=mu, sigma=sigma: math.exp(mu + sigma * z)
+            curve = lambda z, mu=mu, sigma=sigma: math.exp(mu + sigma * z) - 1
         else:
             # Spätere Flüge: Testfortschritt in Tagen, damit sich Verzögerungen nicht aufaddieren
             # SpaceX nimmt den Startplatz, der zuerst frei ist: zuletzt genutzt, sonst ein neuer, sobald er fertig ist
@@ -783,14 +838,16 @@ def forecast_near(data, as_of, count=4, sims=None, seed=1):
             curve = lambda z, mid=mid, left=left, right=right: mid + z * (left if z < 0 else right)
         # Glatte Kurve statt der wenigen früheren Abstände; die Reihenfolge bleibt, damit Folgeflüge zusammenhängen
         values = [0.0] * sims
+        # Nächster Flug mit NET heute: Start heute möglich, solange er nicht in den Daten steht (Modell 1.15)
+        earliest = 0.0 if i == 0 and lead == 0 else 1.0
         for rank, index in enumerate(sorted(range(sims), key=stand.__getitem__)):
             value = curve(standard.inv_cdf((rank + .5) / sims))
             # Wer früher fertig wäre, wartet auf das NET; ein überholtes NET wirkt nicht
-            if lead is not None and lead >= 1:
+            if lead is not None and lead >= 0:
                 value = max(value, lead)
             if prevs[index] is not None:
                 value = max(value, prevs[index] + 1)
-            values[index] = max(value, 1.0)
+            values[index] = max(value, earliest)
             pad_state[index][pads[index]] = values[index]
         columns.append(values)
         prevs = values

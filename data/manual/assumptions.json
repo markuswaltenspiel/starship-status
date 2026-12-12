@@ -1,5 +1,5 @@
 {
- "model_version": "1.14",
+ "model_version": "1.15",
  "simulations": 6000,
  "pad": {
   "same_pad_floor_days": 10,
@@ -8,8 +8,6 @@
  "weights": {
   "net_weight": 2,
   "near_lead_days": 21,
-  "net_window_days": 3,
-  "net_window_min_values": 10,
   "official_net_weight": 4,
   "net_after_sf_days": 10,
   "net_after_sf_margin": 3,
@@ -87,7 +85,7 @@
  "next_sf": {
   "overdue_median_days": 2,
   "closure_shares": [0.7, 0.2],
-  "basis": "Von Markus festgelegt (10.12.2026), nur für den nächsten Flug: Ist ein Fahrzeug länger als jeder frühere Abstand Cryo-Test bis Static Fire ohne Static Fire, liegt die Mitte in 2 Tagen. Fehlt nur noch der Booster, fällt sein Static Fire mit 70 % in die nächste Strandsperrung ohne Start-TFR, mit 20 % in die folgende (Ausweichtermin), sonst danach."
+  "basis": "Von Markus festgelegt (10.12.2026), nur für den nächsten Flug: Ist ein Fahrzeug länger als jeder frühere Abstand Cryo-Test bis Static Fire ohne Static Fire, liegt der Median in 2 Tagen. Fehlt nur noch der Booster, fällt sein Static Fire mit 70 % in die nächste Strandsperrung ohne Start-TFR, mit 20 % in die folgende (Ausweichtermin), sonst danach."
  },
  "before_cryo_days": [
   14,
