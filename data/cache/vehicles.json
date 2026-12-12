@@ -2748,6 +2748,13 @@
 "location": "Cryostation, Massey Outpost, Texas, USA",
 "url": "",
 "status": 6
+},
+{
+"name": "33-Engine Static Fire",
+"date": "2026-12-11T21:26:00Z",
+"location": "Pad 2, Starbase, Texas, USA",
+"url": "",
+"status": 6
 }
 ]
 },
