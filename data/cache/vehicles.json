@@ -3240,6 +3240,21 @@
 },
 "88": {
 "name": "Ship 45",
-"events": []
+"events": [
+{
+"name": "Cryogenic Proof Test #1",
+"date": "2026-12-14T22:04:00Z",
+"location": "Cryostation, Massey Outpost, Texas, USA",
+"url": "",
+"status": 6
+},
+{
+"name": "Cryogenic Proof Test #2",
+"date": "2026-12-15T04:34:00Z",
+"location": "Cryostation, Massey Outpost, Texas, USA",
+"url": "",
+"status": 6
+}
+]
 }
 }
