@@ -279,7 +279,8 @@ def load_track_cache(current):
         cached = json.loads(TRACK_CACHE.read_text())
     except (OSError, ValueError):
         cached = {}
-    return cached.get("days", {}) if cached.get("model_hash") == current and cached.get("scheme") == TRACK_SCHEME else {}
+    same = cached.get("model_hash") == current and cached.get("scheme") == TRACK_SCHEME
+    return (cached.get("days", {}), cached.get("events", {})) if same else ({}, {})
 
 
 def recompute(data, day, cache):
@@ -314,47 +315,66 @@ def track_for(data, n, log, start, end, cache, today):
 
 
 def event_shifts(data, rows, log, cache):
-    """Wie sich die Median der Prognose am Tag eines Ereignisses verschob, für den betroffenen Flug.
-    Ab dem zweiten Log-Tag aus den veröffentlichten Ständen (letzter Stand des Tages gegen den letzten davor),
-    davor mit dem heutigen Modell und dem damaligen Wissen nachgerechnet. Alle Ereignisse eines Tages teilen sich die Änderung."""
-    first = log[0]["as_of"] if log else "9999"
+    """Wirkung jedes einzelnen Eintrags auf den Median seines Flugs.
+
+    Für jeden Eintrag zwei Rechnungen am Tag des Eintrags, mit dem heutigen Modell und festem Seed: mit allen früheren
+    Einträgen ohne ihn und mit allen früheren und ihm. Spätere Einträge, auch vom selben Tag, fehlen in beiden.
+    Bei gleichem Tag entscheidet die Uhrzeit; die Wechselwirkung zweier Einträge steht beim späteren.
+    Die Differenz ist genau seine Wirkung. Nur für Einträge, zu denen das Modell Daten hat. Modellstände lassen sich
+    so nicht nachrechnen (das alte Modell fehlt); dort steht der Unterschied der veröffentlichten Stände."""
     flown = {f["n"]: f["date"] for f in data.flights}
-    memo = {}
+    held = events.data_keys(data)
+    def when(r):
+        # Ohne Uhrzeit (NETs) zählt die Erfassung im Log, wenn sie am selben Tag war; bei gleicher Zeit die Reihenfolge im Log
+        seen = r.get("seen") or ""
+        return seen if len(r["date"]) <= 10 and seen[:10] == r["date"] and not r.get("backfill") else r["date"]
 
-    def published(n, until, inclusive):
-        hits = [x for e in log if (e["as_of"] <= until if inclusive else e["as_of"] < until) for x in e["flights"] if x["n"] == n]
-        return hits[-1]["p50"] if hits else None
+    timed = sorted((r for r in rows if r["key"] in held), key=when)
 
-    def shift(day, n):
-        if (day, n) not in memo:
-            if day > first:
-                before, after, recomputed = published(n, day, False), published(n, day, True), False
-            else:
-                prev = str(model.d(day) - timedelta(days=1))
-                before = (recompute(data, prev, cache).get(str(n)) or {}).get("p50")
-                after = (recompute(data, day, cache).get(str(n)) or {}).get("p50")
-                recomputed = True
-            memo[(day, n)] = {"n": n, "before": before, "after": after, "days": (model.d(after) - model.d(before)).days, "recomputed": recomputed} if before and after else None
-        return memo[(day, n)]
+    def run(day, drop):
+        key = day + "|" + hashlib.sha256("|".join(sorted(drop)).encode()).hexdigest()[:16]
+        if key not in cache:
+            as_of = model.d(day)
+            with events.without(data, drop):
+                data.flights = [x for x in data.flights if model.d(x["date"]) <= as_of]
+                fc, _, _ = model.forecast_near(data, as_of, seed=TRACK_SEED)
+            cache[key] = {str(x["n"]): x["p50"] for x in fc}
+        used.add(key)
+        return cache[key]
 
-    # Die Änderung eines Tages steht nur bei einem Ereignis, das in die Prognose eingeht, nach dieser Reihenfolge.
-    # Ein Start wirkt auf den Folgeflug.
-    rank = {"modell": 0, "test": 1, "start": 2, "net": 3, "sperrung": 4, "faa": 5}
-    groups = {}
+    def target(r, day):
+        n = r["flight"] + 1 if r["kind"] == "start" else r.get("flight") or (sum(1 for f in data.flights if f["date"] < day) + 1)
+        return None if n in flown and flown[n] < day else n  # Flug war an dem Tag schon geflogen
+
+    used, out = set(), {}
+    for i, r in enumerate(timed):
+        day = r["date"][:10]
+        n = target(r, day)
+        if n is None:
+            continue
+        # Spätere Tage filtert das Modell selbst über das Datum, nur FAA-Mitteilungen nicht. So bleibt der Zwischenspeicher
+        # früherer Tage gültig, wenn neue Einträge dazukommen.
+        later = [x["key"] for x in timed[i + 1:] if x["date"][:10] == day or x["kind"] == "faa"]
+        before = run(day, [r["key"]] + later).get(str(n))
+        after = run(day, later).get(str(n))
+        if before and after:
+            out[r["key"]] = {"n": n, "before": before, "after": after, "days": (model.d(after) - model.d(before)).days, "day": day}
+
+    # Modellstände: letzter Stand mit dem alten Modell gegen den ersten mit dem neuen, aus dem Prognose-Log
     for r in rows:
-        if not r.get("used") or r["kind"] not in rank:
+        if r["kind"] != "modell":
             continue
         day = r["date"][:10]
-        n = r["flight"] + 1 if r["kind"] == "start" else r.get("flight") or (sum(1 for f in data.flights if f["date"] < day) + 1)
-        if n in flown and flown[n] < day:
-            continue  # Flug war an dem Tag schon geflogen
-        groups.setdefault((day, n), []).append(r)
-    out = {}
-    for (day, n), group in groups.items():
-        group.sort(key=lambda r: rank[r["kind"]])
-        x = shift(day, n)
-        if x:
-            out[group[0]["key"]] = {**x, "others": [r["text"] for r in group[1:]]}
+        switches = [i for i, e in enumerate(log) if i and e["as_of"] == day and e.get("model_hash") != log[i - 1].get("model_hash")]
+        n = target({**r, "flight": None}, day)
+        if not switches or n is None:
+            continue
+        p50 = lambda e: next((x["p50"] for x in e["flights"] if x["n"] == n), None)
+        before, after = p50(log[switches[0] - 1]), p50(log[switches[-1]])
+        if before and after:
+            out[r["key"]] = {"n": n, "before": before, "after": after, "days": (model.d(after) - model.d(before)).days, "day": day, "published": True}
+    for key in set(cache) - used:
+        del cache[key]
     return out
 
 
@@ -434,7 +454,7 @@ def main():
 
     event_log = events.record(data, log)
 
-    tracks, cache = {}, load_track_cache(current_hash)
+    tracks, (cache, effect_cache) = {}, load_track_cache(current_hash)
     for f in data.flights:
         if f["n"] < 13:
             continue
@@ -451,8 +471,8 @@ def main():
             open_track.append({**open_track[-1], "as_of": str(today)})
         tracks[str(x["n"])] = {"actual": None, "track": open_track}
     shown_events = merge_models(event_log)
-    shifts = event_shifts(data, [r for r in shown_events if r["date"][:10] <= str(today)], log, cache)
-    TRACK_CACHE.write_text(json.dumps({"model_hash": current_hash, "scheme": TRACK_SCHEME, "days": cache}, sort_keys=True, indent=0))
+    shifts = event_shifts(data, [r for r in shown_events if r["date"][:10] <= str(today)], log, effect_cache)
+    TRACK_CACHE.write_text(json.dumps({"model_hash": current_hash, "scheme": TRACK_SCHEME, "days": cache, "events": effect_cache}, sort_keys=True, indent=0))
 
     if status:
         append(LOG / "runs.jsonl", {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": [{"id": s["id"], "label": s["label"], "url": s["url"], "ok": s["ok"], "detail": s["detail"]} for s in status]})
@@ -493,7 +513,9 @@ def main():
         "spacex": data._cache("spacex", []), "ops_plan": ops_now, "faa": data.faa[-8:], "open_mishap": data.open_mishap(), "news": feed[::-1], "license_cleared": data.license_cleared(nxt), "milestones": model.milestone_stats(), "falcon": model.load("falcon_years"),
         "backtest_summary": model.backtest_summary(bt), "tracks": tracks, "log": log[-60:], "log_count": len(log), "years_log": [{k: e[k] for k in ("as_of", "model_version", "years", "artemis")} for e in years_log[-12:]], "scored": scored,
         "assumptions": cfg, "upcoming": data.meta["upcoming"],
-        "events": sorted(({**{k: r.get(k) for k in ("date", "kind", "flight", "text", "source", "used", "url", "seen", "backfill")}, "shift": shifts.get(r["key"])} for r in shown_events),
+        "events": sorted(({**{k: r.get(k) for k in ("date", "kind", "flight", "text", "source", "used", "url", "seen", "backfill")}, "shift": shifts.get(r["key"]),
+                          # Strandsperrungen nutzt das Modell seit 1.14 für das Static Fire; im Log stehen sie noch als nicht genutzt
+                          "used": r.get("used") or r["key"].startswith("beach:")} for r in shown_events),
                          key=lambda r: r["date"], reverse=True),
         "events_start": events.START, "log_start": log[0]["as_of"] if log else None,
     }

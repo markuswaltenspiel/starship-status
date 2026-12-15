@@ -8,6 +8,7 @@ Aufruf von Hand: python3 src/events.py (schreibt nur das Ereignis-Log, rechnet k
 import json
 import re
 import sys
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -61,6 +62,77 @@ def test_label(name):
     return name
 
 
+def net_key(r):
+    return f"net:{r['flight']}:{r['source']}:{r['seen'][:10]}:{r['net']}"
+
+
+def faa_key(r):
+    return f"faa:{r['date']}:{r['headline'][:60]}"
+
+
+def test_key(vehicle, e):
+    return f"test:{vehicle}:{e['name']}"
+
+
+def vehicle_names():
+    """Name je Fahrzeug und Stack wie in vehicles.json, dort hängen die Schlüssel der Testeinträge dran."""
+    out = {}
+    for v in json.loads((model.CACHE / "vehicles.json").read_text()).values():
+        m = re.fullmatch(r"Booster (\d+)/Ship (\d+)", v["name"])
+        key = (f"B{m.group(1)}", f"S{m.group(2)}") if m else model.short(v["name"])
+        if key:
+            out[key] = v["name"]
+    return out
+
+
+def data_keys(data):
+    """Schlüssel aller Einträge, zu denen das Modell Daten hat; nur deren Wirkung lässt sich nachrechnen."""
+    names = vehicle_names()
+    keys = {f"flight:{f['n']}" for f in data.flights} | {net_key(r) for r in data.net + data.official_net if r["source"] != "Start-TFR"}
+    keys |= {r["key"] for r in data.closures if r.get("key")} | {faa_key(r) for r in data.faa}
+    for k, events in list(data.vehicles.items()) + list(data.stacks.items()):
+        keys |= {test_key(names.get(k, k), e) for e in events}
+    return keys
+
+
+def _tfr_official(data, closures):
+    """Start-TFRs als offizieller Termin, wie in model.Data._official_net."""
+    by_seen = {}
+    for r in closures:
+        if r.get("source") == "FAA TFR" and r.get("kind") == "launch" and r.get("rule") == "91.143" and r["start"][:10] >= r["seen"][:10]:
+            by_seen.setdefault(r["seen"][:10], []).append(r["start"][:10])
+    rows = []
+    for seen, starts in by_seen.items():
+        flown = [f["n"] for f in data.flights if f["date"] < seen]
+        rows.append({"flight": max(flown, default=0) + 1, "seen": seen, "net": min(starts), "source": "Start-TFR"})
+    return rows
+
+
+@contextmanager
+def without(data, keys):
+    """Die Daten ohne die Einträge mit diesen Schlüsseln, für die Rechnung „ohne diesen Eintrag“. Danach wie vorher."""
+    keys = set(keys)
+    saved = {a: getattr(data, a) for a in ("flights", "net", "official_net", "closures", "faa", "vehicles", "stacks")}
+    try:
+        if keys:
+            names = vehicle_names()
+            data.flights = [f for f in data.flights if f"flight:{f['n']}" not in keys]
+            data.net = [r for r in data.net if net_key(r) not in keys]
+            official = [r for r in data.official_net if r["source"] == "Start-TFR" or net_key(r) not in keys]
+            if any(r.get("key") in keys and r.get("source") == "FAA TFR" for r in data.closures):
+                official = [r for r in official if r["source"] != "Start-TFR"] + _tfr_official(data, [r for r in data.closures if r.get("key") not in keys])
+                official.sort(key=lambda r: r["seen"])
+            data.official_net = official
+            data.closures = [r for r in data.closures if r.get("key") not in keys]
+            data.faa = [r for r in data.faa if faa_key(r) not in keys]
+            data.vehicles = {k: [e for e in v if test_key(names.get(k, k), e) not in keys] for k, v in data.vehicles.items()}
+            data.stacks = {k: [e for e in v if test_key(names.get(k), e) not in keys] for k, v in data.stacks.items()}
+        yield data
+    finally:
+        for a, v in saved.items():
+            setattr(data, a, v)
+
+
 def vehicle_flights(data, ahead=4):
     """Welcher Flug zu welchem Fahrzeug gehört: geflogene Flüge und die Zuordnung der nächsten."""
     rows = [(f["n"], f["booster"], f["ship"], f["date"]) for f in data.flights]
@@ -103,7 +175,7 @@ def collect(data, forecast_log=None):
                 flight = flight_of(vf, key_v, e["date"][:10]) if key_v else None
             used = bool(key_v or m) and (kind == "cryo" or (kind in ("sf", "wdr") and e["status"] == 6))
             note = {7: ", teilweise", 8: ", fehlgeschlagen", 10: ", abgebrochen"}.get(e["status"], "") if kind != "attempt" else ""
-            add(f"test:{name}:{e['name']}", e["date"], "test", f"{name}: {test_label(e['name'])}{note}", "NextSpaceflight", flight, bool(used), e.get("url") or None)
+            add(test_key(name, e), e["date"], "test", f"{name}: {test_label(e['name'])}{note}", "NextSpaceflight", flight, bool(used), e.get("url") or None)
 
     for f in data.flights:
         result = {"success": "Erfolg", "partial": "Teilerfolg", "failure": "Fehlschlag", "pending": "Ergebnis offen"}.get(f.get("outcome"), "")
@@ -130,7 +202,7 @@ def collect(data, forecast_log=None):
         prev, last[k] = last.get(k), (r["net"], r.get("precision"))
         day = r.get("precision") == "day"
         text = f"Flug {r['flight']}: {'offizieller Termin' if r.get('official') else 'NET'} {net_text(r['net'], r.get('precision'))}" + (f", vorher {net_text(*prev)}" if prev else "")
-        add(f"net:{r['flight']}:{r['source']}:{r['seen'][:10]}:{r['net']}", r["seen"], "net", text, r["source"], r["flight"], day)
+        add(net_key(r), r["seen"], "net", text, r["source"], r["flight"], day)
 
     # Sperrungen: TFRs und Strandsperrungen ab Beginn des Sperrungs-Logs, davor die Anordnungen der Stadt
     closures = read("closures")
@@ -166,7 +238,7 @@ def collect(data, forecast_log=None):
 
     # FAA-Mitteilungen; offene Unfalluntersuchungen gehen in die Prognose ein
     for r in data.faa:
-        add(f"faa:{r['date']}:{r['headline'][:60]}", r["date"], "faa", r["headline"][:160], "FAA", r.get("flight"), r["kind"] in ("mishap_open", "mishap_closed"))
+        add(faa_key(r), r["date"], "faa", r["headline"][:160], "FAA", r.get("flight"), r["kind"] in ("mishap_open", "mishap_closed"))
 
     # Modellstände aus dem Prognose-Log
     prev = None
