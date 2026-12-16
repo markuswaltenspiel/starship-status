@@ -55,7 +55,7 @@
 },
 {
 "title": "USCG Notice to Mariners (NOTMAR) for Launch",
-"confirmed": false
+"confirmed": true
 },
 {
 "title": "NGA Notice to Mariners (NOTMAR) for Launch",
@@ -79,7 +79,7 @@
 },
 {
 "title": "Regulatory Approval",
-"confirmed": false
+"confirmed": true
 }
 ]
 }
