@@ -47,7 +47,7 @@
 },
 {
 "title": "FAA Operations Advisory",
-"confirmed": false
+"confirmed": true
 },
 {
 "title": "Notice To Air Mission (NOTAM) for Launch",
@@ -59,7 +59,7 @@
 },
 {
 "title": "NGA Notice to Mariners (NOTMAR) for Launch",
-"confirmed": false
+"confirmed": true
 },
 {
 "title": "Notice To Air Mission (NOTAM) for Ship Reentry",
