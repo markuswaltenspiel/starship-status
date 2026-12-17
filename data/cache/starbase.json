@@ -8,16 +8,9 @@
 "end_local": "2026-12-17T04:00",
 "start": "2026-12-17T05:59:00Z",
 "end": "2026-12-17T10:00:00Z"
-},
-{
-"label": null,
-"start_local": "2026-12-17T10:00",
-"end_local": "2026-12-17T14:00",
-"start": "2026-12-17T16:00:00Z",
-"end": "2026-12-17T20:00:00Z"
 }
 ],
-"road_text": "Description: Masseys to Production Date: December 16 11:59 PM to December 17 4:00 AM Description: Production to Pad Date: December 17 10:00 AM to December 17 2:00 PM",
+"road_text": "Description: Masseys to Production Date: December 16 11:59 PM to December 17 4:00 AM",
 "order": "No public notices at this time.",
 "previous_orders": [
 {
