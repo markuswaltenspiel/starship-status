@@ -35,7 +35,7 @@
 },
 {
 "title": "Booster 23 at Launch Site",
-"confirmed": false
+"confirmed": true
 },
 {
 "title": "Ship 43 at Launch Site",
@@ -71,7 +71,7 @@
 },
 {
 "title": "Temporary Flight Restriction (TFR)",
-"confirmed": false
+"confirmed": true
 },
 {
 "title": "Road Closure for Launch",
