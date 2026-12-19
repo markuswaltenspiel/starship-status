@@ -39,11 +39,11 @@
 },
 {
 "title": "Ship 43 at Launch Site",
-"confirmed": false
+"confirmed": true
 },
 {
 "title": "Vehicles Stacked",
-"confirmed": false
+"confirmed": true
 },
 {
 "title": "FAA Operations Advisory",
@@ -67,7 +67,7 @@
 },
 {
 "title": "NGA Notice to Mariners (NOTMAR) for Ship Reentry",
-"confirmed": false
+"confirmed": true
 },
 {
 "title": "Temporary Flight Restriction (TFR)",
@@ -75,7 +75,7 @@
 },
 {
 "title": "Road Closure for Launch",
-"confirmed": false
+"confirmed": true
 },
 {
 "title": "Regulatory Approval",
