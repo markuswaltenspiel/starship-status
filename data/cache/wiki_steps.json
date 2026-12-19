@@ -137,6 +137,11 @@
 "date": "2026-12-15",
 "precision": "approx",
 "source": "https://en.wikipedia.org/wiki/List_of_Starship_vehicles"
+},
+"rollout_pad": {
+"date": "2026-12-19",
+"precision": "day",
+"source": "https://en.wikipedia.org/wiki/List_of_Starship_vehicles"
 }
 },
 "S44": {
