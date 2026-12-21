@@ -3273,6 +3273,14 @@
 },
 "89": {
 "name": "Booster 23/Ship 43",
-"events": []
+"events": [
+{
+"name": "Launch Attempt #1",
+"date": "2026-12-21T20:50:00Z",
+"location": "Pad 2, Starbase, Texas, USA",
+"url": "https://x.com/SpaceX/status/2134762953823904135",
+"status": 10
+}
+]
 }
 }
