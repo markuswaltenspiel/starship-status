@@ -3280,6 +3280,13 @@
 "location": "Pad 2, Starbase, Texas, USA",
 "url": "https://x.com/SpaceX/status/2134762953823904135",
 "status": 10
+},
+{
+"name": "Starship Flight 16",
+"date": "2026-12-21T21:13:57Z",
+"location": "Pad 2, Starbase, Texas, USA",
+"url": "https://www.spacex.com/launches/starship-flight-16",
+"status": 6
 }
 ]
 }
