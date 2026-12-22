@@ -72,3 +72,23 @@
 {"flight": 16, "item": "Vehicles Stacked", "confirmed": true, "seen": "2026-12-19", "first_run": false}
 {"flight": 16, "item": "NGA Notice to Mariners (NOTMAR) for Ship Reentry", "confirmed": true, "seen": "2026-12-19", "first_run": false}
 {"flight": 16, "item": "Road Closure for Launch", "confirmed": true, "seen": "2026-12-19", "first_run": false}
+{"flight": 17, "item": "Booster 24 Proof Campaign", "confirmed": true, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Ship 44 Proof Campaign", "confirmed": true, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Booster 24's Raptor 3 Engines Installed", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Ship 44's Raptor 3 Engines Installed", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Booster 24 Static Fire Campaign", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Ship 44 Static Fire Campaign", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Confirmation from SpaceX", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Payload Loaded", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Booster 24 at Launch Site", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Ship 44 at Launch Site", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Vehicles Stacked", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "FAA Operations Advisory", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Notice To Air Mission (NOTAM) for Launch", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "USCG Notice to Mariners (NOTMAR) for Launch", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "NGA Notice to Mariners (NOTMAR) for Launch", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Notice To Air Mission (NOTAM) for Ship Reentry", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "NGA Notice to Mariners (NOTMAR) for Ship Reentry", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Temporary Flight Restriction (TFR)", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Road Closure for Launch", "confirmed": false, "seen": "2026-12-22", "first_run": false}
+{"flight": 17, "item": "Regulatory Approval", "confirmed": false, "seen": "2026-12-22", "first_run": false}
