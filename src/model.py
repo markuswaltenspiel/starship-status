@@ -5,7 +5,7 @@ import math
 import random
 import re
 import statistics
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,10 +122,11 @@ class Data:
         """Neue Flüge erkennt das Programm selbst, in dieser Reihenfolge:
         1. NextSpaceflight, Ereignis „Starship Flight N“ des Stacks mit Ergebnis (6, 7, 8). Das Ergebnis schließt die Landung ein,
            steht aber oft erst viele Stunden nach dem Start fest.
-        2. Launch Library (data/log/launches.jsonl): Status „In Flight“, „Success“, „Partial Failure“ oder „Failure“ mit Startzeit.
+        2. Launch Library (data/log/launches.jsonl): jeder Status nach dem Start („In Flight“, „Payload Deployed“, „Success“,
+           „Partial Failure“, „Failure“, unbekannte nach der Startzeit) mit Startzeit.
            „Success“ heißt dort nur, dass der Aufstieg gelang; das Ergebnis gilt deshalb als vorläufig.
-        3. NextSpaceflight mit Status 10 (ohne Ergebnis), wenn die Checkliste schon einen späteren Flug zeigt.
-           Status 10 steht sonst auch für abgebrochene Startversuche, die heißen aber „Launch Attempt #N“."""
+        3. NextSpaceflight mit Status 10 (ohne Ergebnis), wenn die Checkliste schon einen späteren Flug zeigt: „Starship Flight N“,
+           sonst der letzte vergangene „Launch Attempt #N“ des Stacks, der in flights.json für den Flug steht."""
         known = {f["n"] for f in self.flights}
         found = {}
         nsf_pending = {}
@@ -153,6 +154,20 @@ class Data:
                         "pad": up.get("pad") or stack.get("pad", "Pad 2"), "outcome": "pending" if r["result"] == "in_flight" else r["result"],
                         "outcome_source": "Launch Library", "provisional": r["result"] == "success", "auto": True}
         checklist_flight = (self.status or {}).get("flight") or 0
+        # NextSpaceflight benennt das Startereignis oft erst Stunden nach dem Start von „Launch Attempt #N“ in „Starship Flight N“ um.
+        # Bei Flug 16 (21.12.2026) stand es nach dem Start noch so da. Zeigt die Checkliste schon einen späteren Flug, war der
+        # letzte vergangene Startversuch des Stacks, der laut flights.json für Flug n vorgesehen ist, der Start.
+        now = datetime.now(timezone.utc).isoformat()
+        for n_str, up in self.meta["upcoming"].items():
+            n = int(n_str)
+            if n in known or n in found or n in nsf_pending or checklist_flight <= n:
+                continue
+            attempts = [e for e in self.stacks.get((up.get("booster"), up.get("ship")), [])
+                        if classify(e["name"]) == "attempt" and e["status"] == 10 and e["date"] <= now]
+            if attempts:
+                e = attempts[-1]
+                nsf_pending[n] = {"n": n, "date": e["date"][:10], "launched": e["date"], "booster": up["booster"], "ship": up["ship"],
+                                  "version": self.version_of(up["ship"]), "pad": up.get("pad", e["location"].split(",")[0]), "auto": True}
         for n, row in nsf_pending.items():
             if n not in known and n not in found and checklist_flight > n:
                 found[n] = {**row, "outcome": "pending", "outcome_source": "NextSpaceflight"}

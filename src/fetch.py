@@ -5,6 +5,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,8 +66,26 @@ def fetch_vehicles(force_all=False):
     return {"vehicles": len(known), "updated": changed}
 
 
-# Status-IDs der Launch Library, bei denen die Rakete abgehoben hat
-LL2_LAUNCHED = {3: "success", 4: "failure", 6: "in_flight", 7: "partial"}
+# Status-IDs der Launch Library vor dem Start: Go, TBD, Hold, TBC. Alle anderen heißen, dass die Rakete abgehoben hat.
+# Bekannt sind 3 Success, 4 Failure, 6 In Flight, 7 Partial Failure und 9 Payload Deployed (Nutzlast ausgesetzt, Landung offen).
+# Flug 16 stand am 21.12.2026 nach dem Start nur auf 9, das Programm kannte damals nur 3, 4, 6 und 7 und hielt ihn für geplant.
+# Ein unbekannter Status gilt deshalb als „in_flight“, sobald die Startzeit vorbei ist.
+LL2_PLANNED = {1, 2, 5, 8}
+LL2_LAUNCHED = {3: "success", 4: "failure", 6: "in_flight", 7: "partial", 9: "in_flight"}
+
+
+def ll2_result(status_id, net_time, now=None):
+    """Ergebnis eines LL2-Eintrags oder None, solange er noch geplant ist."""
+    if status_id is None or status_id in LL2_PLANNED:
+        return None
+    if status_id in LL2_LAUNCHED:
+        return LL2_LAUNCHED[status_id]
+    now = now or datetime.now(timezone.utc)
+    try:
+        started = datetime.fromisoformat((net_time or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return "in_flight" if started <= now else None
 
 
 def fetch_ll2(since):
@@ -82,7 +101,7 @@ def fetch_ll2(since):
         status = item.get("status") or {}
         rows.append({"name": item.get("name"), "flight": int(m.group(1)) if m else None, "net": (item.get("net") or "")[:10],
                      "net_time": item.get("net"), "precision": precision, "status": status.get("abbrev"),
-                     "launched": LL2_LAUNCHED.get(status.get("id")), "updated": item.get("last_updated")})
+                     "launched": ll2_result(status.get("id"), item.get("net")), "updated": item.get("last_updated")})
     (CACHE / "ll2.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False))
     return rows
 
