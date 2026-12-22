@@ -255,6 +255,8 @@ Seit Flug 6 lagen zwischen dem letzten Static Fire und dem Start nie weniger als
 
 **Nach dem nächsten Start (Flug 16) außerdem prüfen** (vereinbart am 15.11.2026): Gibt es eine neue Tendenz beim Abstand vom letzten Static Fire bis zum Flug, und sollte die Vorhersage deshalb korrigiert werden? Wird die Zeit zwischen Cryo-Test und Flug wirklich kürzer? Bis dahin keine weiteren Änderungen am Modell.
 
+**Nach Flug 17: EINE Rechnung für alles** (Wunsch von Markus, 22.12.2026). Heute gibt es getrennte Rechenwege für den nächsten Flug, für spätere Flüge und für die Jahreswerte (Flotte). Künftig soll es eine einzige Rechnung geben: Sie berechnet den nächsten Flug genauso wie alle weiteren, und aus ihr ergeben sich auch die Jahresprognosen. Wie diese Rechnung genau aussieht, wird nach Flug 17 mit mehr Daten entschieden. Anlass: Nach Flug 15 und 16 fielen alle Prognosen in Stufen, vor allem bei den Cryo-Tests neuer Ships (S44, S45), weil die Ships schneller kamen, als die Kurven erwarteten. Ein Entwurf 1.16 mit verschiedenen Gewichtungen und einer Lernkurve nach Falcon 9 wurde getestet und verworfen.
+
 **Nach Flug 17 die Prognose prüfen und eventuell feinjustieren** (Stand der Vereinbarung: 31.10.2026, Modell 1.2).
 Zu prüfen: Trefferquote im Log, Fehler nach Vorlauf, Halbwertszeit der Gewichte, Anteil des Flugabstands beim nächsten Flug,
 im Flotten-Szenario Fertigungswachstum gegen den gemessenen Takt, Wartungszeiten gegen echte Wiederholungsflüge und die Termine der Startplätze.
